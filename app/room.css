@@ -257,13 +257,13 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 }
 @media (max-width: 720px) { .rm-show-bar { grid-template-columns: 1fr; justify-items: center; } .rm-bar-info, .rm-bar-acts { justify-self: center; } }/* «To'q ko'k» dizayn (NavyStage): so'rovnoma, viktorina, taqsimot. O'lchamlar cqw da. */
 .rs.rn { background: #111b42; color: #fff; }
-.rn-in { position: absolute; inset: 0; padding: 2.7cqw 3.6cqw 5.2cqw; display: flex; flex-direction: column; gap: 1.4cqw; font-family: var(--font-jakarta), system-ui, sans-serif; }
+.rn-in { position: absolute; inset: 0; padding: 2.7cqw 3.6cqw 6.2cqw; display: flex; flex-direction: column; gap: 1.4cqw; font-family: var(--font-jakarta), system-ui, sans-serif; }
 .rn-kicker { font-size: 1.75cqw; font-weight: 700; flex: none; }
 .rn-title { margin: 0; font-size: 2.55cqw; font-weight: 500; line-height: 1.25; max-width: 62cqw; flex: none; color: #fff; }
 .rn-title[data-bold] { font-weight: 800; font-size: 2.3cqw; max-width: none; }
 .rn-title em, .rn-hero-note em { font-style: normal; font-weight: 800; color: #6cb0f2; }
 .rn-hero-note em { color: #fff; }
-.rn-banner { flex: none; height: 14.5cqw; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2cqw; }
+.rn-banner { flex: none; height: 14cqw; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2cqw; }
 .rn-banner[data-n="1"] { grid-template-columns: 1fr; }
 .rn-banner div { border-radius: 1.5cqw; background: #1b2a5c; display: grid; place-items: center; font-size: 7.4cqw; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; line-height: 1; padding: 0 1cqw; text-align: center; }
 .rn-banner div:nth-child(2) { background: #6cb0f2; color: #111b42; }
@@ -299,11 +299,11 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 .rn-hero-note { display: flex; flex-direction: column; font-size: 1.55cqw; line-height: 1.4; }
 .rn-hero-note b { font-size: 1.9cqw; }
 .rn-cards { flex: 1; min-height: 0; display: grid; gap: .9cqw; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
-.rn-card { position: relative; overflow: hidden; background: #1b2a5c; border-radius: 1.2cqw; padding: 1.1cqw 1.2cqw 1.3cqw; display: flex; flex-direction: column; gap: .5cqw; min-height: 0; }
+.rn-card { position: relative; overflow: hidden; background: #1b2a5c; border-radius: 1.2cqw; padding: 1cqw 1.2cqw 1.1cqw; display: flex; flex-direction: column; gap: .4cqw; min-height: 0; }
 .rn-card .rn-icon { margin: 0; width: 3cqw; height: 3cqw; }
 .rn-left[data-others] .rn-hero-big { font-size: 5.4cqw; }
 .rn-left[data-others] .rn-card .rn-icon { width: 2.6cqw; height: 2.6cqw; }
-.rn-card-label { flex: 1; min-height: 0; display: flex; align-items: center; font-size: 1.25cqw; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; overflow: hidden; }
+.rn-card-label { flex: 1; min-height: 0; display: flex; align-items: center; font-size: 1.2cqw; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; overflow: hidden; }
 .rn-pill { align-self: flex-start; border: .14cqw dashed #6cb0f2; border-radius: .6cqw; padding: .2cqw .9cqw; font-size: 1.3cqw; font-weight: 800; color: #6cb0f2; font-variant-numeric: tabular-nums; }
 .rn-pill[data-on] { border-style: solid; background: #6cb0f2; color: #111b42; }
 .rn-others { flex: none; display: flex; flex-wrap: wrap; gap: .4cqw .6cqw; align-items: center; max-height: 5.4cqw; overflow: hidden; font-size: 1.15cqw; }
