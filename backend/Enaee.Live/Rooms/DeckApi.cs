@@ -124,6 +124,7 @@ public static class DeckApi
             await DeckStore.ClearAnswers(db, slideIds);
             await db.DeckSlides.Where(s => s.DeckId == id).ExecuteDeleteAsync();
             await db.DeckImages.Where(i => i.DeckId == id).ExecuteDeleteAsync();
+            await db.DeckParticipants.Where(p => p.DeckId == id).ExecuteDeleteAsync();
             await db.Decks.Where(d => d.Id == id).ExecuteDeleteAsync();
             await tx.CommitAsync();
             state.Forget(id);
@@ -286,8 +287,10 @@ public static class DeckApi
             {
                 [SlideKinds.Poll] = "so'rovnoma", [SlideKinds.Quiz] = "viktorina", [SlideKinds.Scale] = "baho",
                 [SlideKinds.WordCloud] = "so'zlar buluti", [SlideKinds.Qa] = "savol-javob", [SlideKinds.Open] = "ochiq javob",
+                [SlideKinds.Split] = "taqsimot",
             };
-            var sb = new StringBuilder("Slayd\tSavol\tTuri\tIshtirokchi\tJavob\tTo'g'rimi\tOvozlar\tVaqt (Toshkent)\n");
+            var people = await db.DeckParticipants.AsNoTracking().Where(p => p.DeckId == id).ToDictionaryAsync(p => p.ParticipantId, p => p.Name);
+            var sb = new StringBuilder("Slayd\tSavol\tTuri\tIshtirokchi\tF.I.Sh.\tJavob\tTo'g'rimi\tOvozlar\tVaqt (Toshkent)\n");
             string Cell(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"").Replace('\t', ' ').Replace('\n', ' ') + "\"";
             string Who(Guid x) => x.ToString("N")[..8];
             string When(DateTime utc) => (utc + TimeSpan.FromHours(5)).ToString("dd.MM.yyyy HH:mm:ss");
@@ -303,7 +306,7 @@ public static class DeckApi
                     var rows = await db.Questions.AsNoTracking().Where(q => q.InteractionId == iid && !q.Hidden)
                         .Select(q => new { q.ParticipantId, q.Text, q.CreatedAt, Votes = db.QuestionVotes.Count(v => v.QuestionId == q.Id) })
                         .OrderBy(q => q.CreatedAt).ToListAsync();
-                    foreach (var r in rows) sb.Append($"{head}\t{Who(r.ParticipantId)}\t{Cell(r.Text)}\t\t{r.Votes}\t{When(r.CreatedAt)}\n");
+                    foreach (var r in rows) sb.Append($"{head}\t{Who(r.ParticipantId)}\t{Cell(people.GetValueOrDefault(r.ParticipantId))}\t{Cell(r.Text)}\t\t{r.Votes}\t{When(r.CreatedAt)}\n");
                 }
                 else
                 {
@@ -312,9 +315,11 @@ public static class DeckApi
                     {
                         var answer = s.Kind is SlideKinds.Poll or SlideKinds.Quiz && r.Value is { } v && v < (d.Options?.Length ?? 0)
                             ? d.Options![v]
-                            : r.Text ?? r.Value?.ToString();
+                            : s.Kind == SlideKinds.Split && int.TryParse(r.Text, out var oi) && oi >= 0 && oi < (d.Options?.Length ?? 0)
+                                ? $"{d.Options![oi]}: {r.Value}%"
+                                : r.Text ?? r.Value?.ToString();
                         var right = s.Kind == SlideKinds.Quiz && d.Correct is { } c ? (r.Value == c ? "ha" : "yo'q") : "";
-                        sb.Append($"{head}\t{Who(r.ParticipantId)}\t{Cell(answer)}\t{right}\t\t{When(r.CreatedAt)}\n");
+                        sb.Append($"{head}\t{Who(r.ParticipantId)}\t{Cell(people.GetValueOrDefault(r.ParticipantId))}\t{Cell(answer)}\t{right}\t\t{When(r.CreatedAt)}\n");
                     }
                 }
             }

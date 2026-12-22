@@ -32,6 +32,19 @@ export function Phone({ code }: { code: string }) {
       </div>
     );
   }
+  if (!snap.presenter && !snap.name) {
+    return (
+      <div className="rm-page">
+        <div className="rp">
+          <div className="rp-head">
+            <b>{snap.title}</b>
+            <span>{room.status !== "online" ? "aloqa tiklanmoqda" : ""}</span>
+          </div>
+          <NameForm room={room} />
+        </div>
+      </div>
+    );
+  }
   const slide = snap.slides[snap.pos] ?? null;
   return (
     <div className="rm-page">
@@ -43,6 +56,41 @@ export function Phone({ code }: { code: string }) {
         {slide ? <Answer key={slide.id} room={room} slide={slide} /> : <div className="rm-note">Taqdimot hali boshlanmagan.</div>}
       </div>
     </div>
+  );
+}
+
+/** Ulanishdagi birinchi qadam: F.I.Sh. kiritilmaguncha taqdimot mazmuni ko'rsatilmaydi. */
+function NameForm({ room }: { room: Room }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setName(localStorage.getItem("room-fish") ?? "");
+    } catch {}
+  }, []);
+  const ok = name.trim().length >= 3;
+  const send = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await room.setName(name);
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="rp-name" onSubmit={(e) => { e.preventDefault(); if (ok && !busy) void send(); }}>
+      <h1 className="rp-name-title">Xush kelibsiz!</h1>
+      <p className="rm-note">Boshlash uchun familiya, ism va sharifingizni yozing.</p>
+      {err ? <div className="rm-err">{err}</div> : null}
+      <label className="rm-label" htmlFor="rp-fish">F.I.Sh.</label>
+      <input id="rp-fish" className="rm-input" value={name} maxLength={100} autoComplete="name" autoFocus
+        placeholder="Masalan: Karimov Anvar Baxtiyorovich" onChange={(e) => setName(e.target.value)} />
+      <button className="rm-btn rm-btn-main" type="submit" disabled={!ok || busy}>{busy ? "Yuborilmoqda…" : "Davom etish"}</button>
+    </form>
   );
 }
 
@@ -129,6 +177,10 @@ function Answer({ room, slide }: { room: Room; slide: RoomSlide }) {
     );
   }
 
+  if (slide.kind === "split") {
+    return <SplitAnswer room={room} slide={slide} head={head} saved={mine.shares ?? null} />;
+  }
+
   if (slide.kind === "wordcloud") {
     const own = mine.words ?? [];
     const limit = d.maxWords ?? 3;
@@ -184,6 +236,78 @@ function Answer({ room, slide }: { room: Room; slide: RoomSlide }) {
           ))}
         </div>
       ) : null}
+    </>
+  );
+}
+
+/** Taqsimot: 100% ni yo'nalishlarga bo'lish. Jami aniq 100 bo'lgandagina yuboriladi. */
+function SplitAnswer({ room, slide, head, saved }: { room: Room; slide: RoomSlide; head: React.ReactNode; saved: number[] | null }) {
+  const options = slide.data.options ?? [];
+  const [vals, setVals] = useState<number[]>(() => options.map((_, i) => saved?.[i] ?? 0));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [sent, setSent] = useState(!!saved);
+  // Muharrirda yo'nalishlar soni o'zgarsa, kiritilgan qiymatlar moslashtiriladi.
+  useEffect(() => {
+    setVals((v) => (v.length === options.length ? v : options.map((_, i) => v[i] ?? 0)));
+  }, [options.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sum = vals.reduce((a, b) => a + b, 0);
+  const left = 100 - sum;
+  const set = (i: number, v: number) => {
+    const clean = Math.max(0, Math.min(100, Math.round(Number.isFinite(v) ? v : 0)));
+    setVals((old) => old.map((x, j) => (j === i ? clean : x)));
+    setSent(false);
+    setErr(null);
+  };
+  const send = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await room.split(slide.id, vals);
+      setSent(true);
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {head}
+      {err ? <div className="rm-err">{err}</div> : null}
+      <div className="rp-split-sum" data-state={left === 0 ? "ok" : left < 0 ? "over" : undefined}>
+        <span>Jami: <b>{sum}%</b></span>
+        <span>{left === 0 ? "To'liq taqsimlandi ✓" : left > 0 ? `Yana ${left}% qoldi` : `${-left}% ortiqcha`}</span>
+      </div>
+      <div className="rp-split">
+        {options.map((o, i) =>
+          o.trim() ? (
+            <div className="rp-split-row" key={i} data-on={vals[i] > 0 ? "" : undefined}>
+              <span className="rp-split-label">{o}</span>
+              <div className="rp-split-ctl">
+                <button type="button" aria-label="5% kamaytirish" disabled={busy || vals[i] <= 0} onClick={() => set(i, vals[i] - 5)}>−</button>
+                <label>
+                  <input type="number" inputMode="numeric" min={0} max={100} value={vals[i] === 0 ? "" : vals[i]} placeholder="0"
+                    onChange={(e) => set(i, e.target.value === "" ? 0 : Number(e.target.value))} aria-label={`${o} ulushi, foiz`} />
+                  <i>%</i>
+                </label>
+                <button type="button" aria-label="5% qo'shish" disabled={busy || left <= 0} onClick={() => set(i, vals[i] + Math.min(5, left))}>+</button>
+              </div>
+            </div>
+          ) : null,
+        )}
+      </div>
+      <div className="rm-row" style={{ marginTop: "1em" }}>
+        <button className="rm-btn rm-btn-main" type="button" disabled={busy || left !== 0 || sent} onClick={() => void send()}>
+          {sent ? "Yuborildi ✓" : "Yuborish"}
+        </button>
+        {left > 0 && sum > 0 ? (
+          <span className="rm-note">Ajratilmagan yo&apos;nalishlar 0% hisoblanadi, lekin jami 100% bo&apos;lishi kerak.</span>
+        ) : null}
+      </div>
+      {sent ? <div className="rp-ok">Taqsimotingiz qabul qilindi. Qiymatlarni o&apos;zgartirib, qayta yuborishingiz mumkin.</div> : null}
     </>
   );
 }

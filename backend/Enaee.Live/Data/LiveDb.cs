@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Enaee.Live.Data;
 
@@ -88,6 +88,15 @@ public sealed class DeckImage
     public byte[] Data { get; set; } = [];
 }
 
+/// <summary>Taqdimotga telefondan ulangan ishtirokchining F.I.Sh. (ulanishda bir marta so'raladi).</summary>
+public sealed class DeckParticipant
+{
+    public string DeckId { get; set; } = "";
+    public Guid ParticipantId { get; set; }
+    public string Name { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}
+
 public sealed class LiveDb(DbContextOptions<LiveDb> options) : DbContext(options)
 {
     public const string ActiveKey = "active";
@@ -95,6 +104,7 @@ public sealed class LiveDb(DbContextOptions<LiveDb> options) : DbContext(options
     public DbSet<Deck> Decks => Set<Deck>();
     public DbSet<DeckSlide> DeckSlides => Set<DeckSlide>();
     public DbSet<DeckImage> DeckImages => Set<DeckImage>();
+    public DbSet<DeckParticipant> DeckParticipants => Set<DeckParticipant>();
 
     public DbSet<Photo> Photos => Set<Photo>();
 
@@ -158,6 +168,12 @@ public sealed class LiveDb(DbContextOptions<LiveDb> options) : DbContext(options
             e.Property(x => x.ContentType).HasMaxLength(32);
             e.HasIndex(x => x.DeckId);
         });
+        b.Entity<DeckParticipant>(e =>
+        {
+            e.HasKey(x => new { x.DeckId, x.ParticipantId });
+            e.Property(x => x.DeckId).HasMaxLength(16);
+            e.Property(x => x.Name).HasMaxLength(120);
+        });
         b.Entity<SlideEdit>(e =>
         {
             e.HasKey(x => x.Key);
@@ -213,6 +229,12 @@ public sealed class LiveDb(DbContextOptions<LiveDb> options) : DbContext(options
                         "ContentType" character varying(32) NOT NULL,
                         "Data" bytea NOT NULL);
                     CREATE INDEX IF NOT EXISTS "IX_DeckImages_DeckId" ON "DeckImages" ("DeckId");
+                    CREATE TABLE IF NOT EXISTS "DeckParticipants" (
+                        "DeckId" character varying(16) NOT NULL,
+                        "ParticipantId" uuid NOT NULL,
+                        "Name" character varying(120) NOT NULL,
+                        "CreatedAt" timestamp with time zone NOT NULL,
+                        PRIMARY KEY ("DeckId", "ParticipantId"));
                     """);
                 return;
             }

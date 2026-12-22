@@ -29,11 +29,14 @@ public static partial class SlideKinds
     public const string WordCloud = "wordcloud";
     public const string Qa = "qa";
     public const string Open = "open";
+    /// <summary>Taqsimot: ishtirokchi 100% ni variantlar orasida bo'ladi; ekranda o'rtacha ulushlar.</summary>
+    public const string Split = "split";
+    public const int SplitMaxOptions = 12;
 
-    public static readonly HashSet<string> All = [Image, Text, Poll, Quiz, Scale, WordCloud, Qa, Open];
+    public static readonly HashSet<string> All = [Image, Text, Poll, Quiz, Scale, WordCloud, Qa, Open, Split];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static bool IsInteractive(string kind) => kind is Poll or Quiz or Scale or WordCloud or Qa or Open;
+    public static bool IsInteractive(string kind) => kind is Poll or Quiz or Scale or WordCloud or Qa or Open or Split;
 
     public static SlideData Parse(string json)
     {
@@ -46,8 +49,8 @@ public static partial class SlideKinds
     /// <summary>Muharrirdan kelgan mazmunni tozalaydi va uzunliklarni cheklaydi.</summary>
     public static SlideData Normalize(string kind, SlideData d)
     {
-        var options = kind is Poll or Quiz
-            ? (d.Options ?? []).Take(8).Select(o => TextUtil.Clean(o, 200)).ToArray()
+        var options = kind is Poll or Quiz or Split
+            ? (d.Options ?? []).Take(kind == Split ? SplitMaxOptions : 8).Select(o => TextUtil.Clean(o, 200)).ToArray()
             : null;
         int? correct = kind == Quiz && d.Correct is { } c && options is not null && c >= 0 && c < options.Length ? c : null;
         var labels = kind == Scale ? (d.Labels ?? []).Take(2).Select(l => TextUtil.Clean(l, 60)).ToArray() : null;
@@ -105,6 +108,27 @@ public static partial class TextUtil
     private static partial Regex Spaces();
 }
 
+/// <summary>Taqsimot natijasi: har variantning o'rtacha ulushi (foiz) va javob bergan ishtirokchilar soni.</summary>
+public sealed record SplitResult(double[] Shares, int Total);
+
+public static class RoomResults
+{
+    /// <summary>Slayd natijasini hisoblaydi (taqsimot — shu yerda, qolgan turlar — umumiy hisoblagichda).</summary>
+    public static async Task<object> ComputeAsync(LiveDb db, ResultsService results, DeckSlide slide, SlideData data, CancellationToken ct = default)
+    {
+        if (slide.Kind != SlideKinds.Split) return await results.ComputeAsync(SlideKinds.ToDef(slide, data), ct);
+        var id = SlideKinds.InteractionId(slide.Id);
+        var n = data.Options?.Length ?? 0;
+        var rows = await db.Responses.AsNoTracking().Where(r => r.InteractionId == id)
+            .Select(r => new { r.ParticipantId, r.Text, r.Value }).ToListAsync(ct);
+        var total = rows.Select(r => r.ParticipantId).Distinct().Count();
+        var sums = new double[n];
+        foreach (var r in rows)
+            if (int.TryParse(r.Text, out var i) && i >= 0 && i < n) sums[i] += r.Value ?? 0;
+        return new SplitResult(sums.Select(s => total == 0 ? 0 : Math.Round(s / total, 1)).ToArray(), total);
+    }
+}
+
 /// <summary>Har bir taqdimot xonasining holati: joriy slayd va to'g'ri javobi ochilgan viktorinalar. Xotirada.</summary>
 public sealed class RoomState
 {
@@ -135,7 +159,18 @@ public sealed class RoomState
 
     public int Count(string deck) => _connections.Values.Where(v => v.Deck == deck).Select(v => v.Pid).Distinct().Count();
 
-    public void Forget(string deck) => _pos.TryRemove(deck, out _);
+    private readonly ConcurrentDictionary<string, (bool HideQr, bool HideResults)> _view = new();
+
+    /// <summary>Ekran ko'rinishi (QR va javoblar yashirilganmi) — barcha boshqaruvchi va ekranlarda bir xil.</summary>
+    public (bool HideQr, bool HideResults) View(string deck) => _view.GetValueOrDefault(deck);
+
+    public void SetView(string deck, bool hideQr, bool hideResults) => _view[deck] = (hideQr, hideResults);
+
+    public void Forget(string deck)
+    {
+        _pos.TryRemove(deck, out _);
+        _view.TryRemove(deck, out _);
+    }
 }
 
 /// <summary>Xona natijalarini 250 ms da bir marta yuboradi (ko'p kishi bir vaqtda javob berganda ham).</summary>
@@ -171,8 +206,7 @@ public sealed class RoomBroadcaster(
                     var db = scope.ServiceProvider.GetRequiredService<LiveDb>();
                     var slide = await db.DeckSlides.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, ct);
                     if (slide is null || !SlideKinds.IsInteractive(slide.Kind)) continue;
-                    var def = SlideKinds.ToDef(slide, SlideKinds.Parse(slide.Data));
-                    var data = await scope.ServiceProvider.GetRequiredService<ResultsService>().ComputeAsync(def, ct);
+                    var data = await RoomResults.ComputeAsync(db, scope.ServiceProvider.GetRequiredService<ResultsService>(), slide, SlideKinds.Parse(slide.Data), ct);
                     await hub.Clients.Group(slide.DeckId).SendAsync("results", id, data, ct);
                 }
             }

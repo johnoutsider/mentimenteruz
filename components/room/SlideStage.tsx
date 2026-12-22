@@ -100,6 +100,29 @@ export function SlideStage({ slide, result, revealed, join, onHide, hideResults,
         {options.length === 0 ? <div className="rs-empty">Variantlar kiritilmagan</div> : null}
       </div>
     );
+  } else if (kind === "split") {
+    const shares = result?.shares ?? [];
+    answers = result?.total ?? 0;
+    const list = (d.options ?? []).map((o, i) => ({ o, i })).filter((x) => x.o.trim());
+    const max = Math.max(1, ...shares);
+    const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ","));
+    content = list.length ? (
+      <div className="rs-split" data-cols={list.length > 5 ? "2" : "1"} style={{ gridTemplateRows: `repeat(${list.length > 5 ? Math.ceil(list.length / 2) : list.length}, minmax(0, 1fr))` }}>
+        {list.map(({ o, i }, n) => {
+          const v = shares[i] ?? 0;
+          return (
+            <div className="rs-split-card" key={i}>
+              <span className="rs-split-n">{String(n + 1).padStart(2, "0")}</span>
+              <span className="rs-split-label">{o}</span>
+              <b className="rs-split-val">{hideResults || answers === 0 ? "…" : fmt(v)} %</b>
+              {!hideResults && answers > 0 ? <i className="rs-split-fill" style={{ width: `${(v / max) * 100}%`, background: COLORS[i % COLORS.length] }} /> : null}
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="rs-empty">Yo&apos;nalishlar kiritilmagan</div>
+    );
   } else if (kind === "scale") {
     const counts = result?.counts ?? [0, 0, 0, 0, 0];
     const total = result?.total ?? 0;
@@ -172,7 +195,7 @@ export function SlideStage({ slide, result, revealed, join, onHide, hideResults,
             <h2 className="rs-question">{title || "Savol matni kiritilmagan"}</h2>
             <div className="rs-row">
               <div className="rs-main">
-                {hideResults && kind !== "poll" && kind !== "quiz" ? (
+                {hideResults && kind !== "poll" && kind !== "quiz" && kind !== "split" ? (
                   <div className="rs-hidden">Javoblar yashirilgan<br /><b>{answers}</b> ta javob keldi</div>
                 ) : content}
               </div>

@@ -18,6 +18,8 @@ const blank = (kind: Kind): SlideData => {
       return { title: "", options: ["", "", ""], correct: 0 };
     case "scale":
       return { title: "", labels: ["Past", "Yuqori"] };
+    case "split":
+      return { title: "", options: ["", "", "", ""] };
     case "wordcloud":
       return { title: "", maxWords: 3 };
     default:
@@ -305,15 +307,15 @@ export function Editor({ id }: { id: string }) {
                   </>
                 ) : null}
 
-                {slide.kind === "poll" || slide.kind === "quiz" ? (
+                {slide.kind === "poll" || slide.kind === "quiz" || slide.kind === "split" ? (
                   <>
-                    <label className="rm-label">{slide.kind === "quiz" ? "Variantlar (to'g'ri javobni belgilang)" : "Variantlar"}</label>
+                    <label className="rm-label">{slide.kind === "quiz" ? "Variantlar (to'g'ri javobni belgilang)" : slide.kind === "split" ? "Yo'nalishlar (ishtirokchi 100% ni shular orasida bo'ladi)" : "Variantlar"}</label>
                     {options.map((o, i) => (
                       <div className="rm-opt" key={i}>
                         {slide.kind === "quiz" ? (
                           <input type="radio" name="rm-correct" checked={d.correct === i} onChange={() => change({ correct: i })} title="To'g'ri javob" />
                         ) : null}
-                        <input className="rm-input" value={o} maxLength={200} placeholder={`${i + 1}-variant`}
+                        <input className="rm-input" value={o} maxLength={200} placeholder={slide.kind === "split" ? `${i + 1}-yo'nalish` : `${i + 1}-variant`}
                           onChange={(e) => change({ options: options.map((x, j) => (j === i ? e.target.value : x)) })} />
                         <button className="rm-btn rm-btn-sm" type="button" title="Variantni o'chirish" disabled={options.length <= 2}
                           onClick={() => change({
@@ -322,7 +324,7 @@ export function Editor({ id }: { id: string }) {
                           })}>✕</button>
                       </div>
                     ))}
-                    <button className="rm-btn rm-btn-sm" type="button" disabled={options.length >= 8} onClick={() => change({ options: [...options, ""] })}>+ Variant</button>
+                    <button className="rm-btn rm-btn-sm" type="button" disabled={options.length >= (slide.kind === "split" ? 12 : 8)} onClick={() => change({ options: [...options, ""] })}>{slide.kind === "split" ? "+ Yo'nalish" : "+ Variant"}</button>
                     <div className="rm-note" style={{ marginTop: 8 }}>Javoblar kela boshlagach variantlar tartibini o&apos;zgartirmang: ovozlar variant raqamiga bog&apos;langan.</div>
                   </>
                 ) : null}

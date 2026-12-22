@@ -10,23 +10,10 @@ export function Show({ id }: { id: string }) {
   const room = useRoom(id, true);
   const { snap, presenter } = room;
   const [note, setNote] = useState<string | null>(null);
-  // Ekrandagi ko'rinish sozlamalari (shu brauzerda, taqdimot bo'yicha eslab qolinadi).
-  const [hideQr, setHideQr] = useState(false);
-  const [hideResults, setHideResults] = useState(false);
-  useEffect(() => {
-    try {
-      const v = JSON.parse(window.localStorage.getItem(`room-view-${id}`) ?? "{}") as { qr?: boolean; res?: boolean };
-      setHideQr(!!v.qr);
-      setHideResults(!!v.res);
-    } catch {}
-  }, [id]);
-  const saveView = (qr: boolean, res: boolean) => {
-    setHideQr(qr);
-    setHideResults(res);
-    try {
-      window.localStorage.setItem(`room-view-${id}`, JSON.stringify({ qr, res }));
-    } catch {}
-  };
+  // Ko'rinish sozlamalari serverda: planshet va proyektor ekrani bir xil ko'rsatadi.
+  const hideQr = !!snap?.hideQr;
+  const hideResults = !!snap?.hideResults;
+  const saveView = (qr: boolean, res: boolean) => room.setView(qr, res);
 
   const pos = snap?.pos ?? 0;
   const slides = snap?.slides ?? [];
@@ -79,6 +66,7 @@ export function Show({ id }: { id: string }) {
   return (
     <div
       className="rm-show"
+      data-presenter={presenter ? "" : undefined}
       onClick={(e) => {
         if (!presenter || (e.target as Element).closest("a,button")) return;
         room.setPos(pos + 1);
@@ -137,16 +125,6 @@ export function Show({ id }: { id: string }) {
         ) : (
           <>
             <span>Ma&apos;ruzachi ekraniga ergashmoqda · {slides.length ? pos + 1 : 0} / {slides.length}</span>
-            {slide && isInteractive(slide.kind) ? (
-              <>
-                <button className="rm-btn rm-btn-sm" type="button" data-off={hideResults ? "" : undefined} onClick={() => saveView(hideQr, !hideResults)}>
-                  {hideResults ? "👁 Javoblarni ko'rsatish" : "🙈 Javoblarni yashirish"}
-                </button>
-                <button className="rm-btn rm-btn-sm" type="button" data-off={hideQr ? "" : undefined} onClick={() => saveView(!hideQr, hideResults)}>
-                  {hideQr ? "▣ QR kodni ko'rsatish" : "▢ QR kodni yashirish"}
-                </button>
-              </>
-            ) : null}
             <button className="rm-btn rm-btn-sm" type="button" onClick={() => void toggleFull()}>To&apos;liq ekran</button>
           </>
         )}

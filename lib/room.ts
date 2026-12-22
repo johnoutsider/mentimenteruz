@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 /* Muharrirda yaratilgan taqdimotlar: turlar, REST so'rovlari va jonli xona (backend: Rooms/). */
 
-export type Kind = "image" | "text" | "poll" | "quiz" | "scale" | "wordcloud" | "qa" | "open";
+export type Kind = "image" | "text" | "poll" | "quiz" | "scale" | "wordcloud" | "qa" | "open" | "split";
 
 export type SlideData = {
   title?: string | null;
@@ -27,8 +27,10 @@ export type Result = {
   words?: { text: string; count: number }[];
   participants?: number;
   questions?: QaItem[];
+  /** Taqsimot: har variantning o'rtacha ulushi (foiz). */
+  shares?: number[];
 };
-export type Mine = { value?: number | null; words?: string[] | null; upvoted?: number[] | null; asked?: number };
+export type Mine = { value?: number | null; words?: string[] | null; upvoted?: number[] | null; asked?: number; shares?: number[] | null };
 
 export type Snapshot = {
   deckId: string;
@@ -42,6 +44,11 @@ export type Snapshot = {
   mine: Record<string, Mine>;
   participants: number;
   presenter: boolean;
+  /** Ishtirokchining F.I.Sh. (kiritilmagan bo'lsa null). */
+  name?: string | null;
+  /** Ekran ko'rinishi: barcha boshqaruvchi va ekranlarda bir xil. */
+  hideQr?: boolean;
+  hideResults?: boolean;
 };
 
 export const KINDS: { kind: Kind; label: string; hint: string }[] = [
@@ -49,6 +56,7 @@ export const KINDS: { kind: Kind; label: string; hint: string }[] = [
   { kind: "poll", label: "So'rovnoma", hint: "Variantlardan birini tanlash" },
   { kind: "quiz", label: "Viktorina", hint: "To'g'ri javobi bor savol" },
   { kind: "scale", label: "Baho", hint: "1 dan 5 gacha baholash" },
+  { kind: "split", label: "Taqsimot (100%)", hint: "100% ni yo'nalishlarga bo'lish" },
   { kind: "wordcloud", label: "So'zlar buluti", hint: "Qisqa so'zlar yig'iladi" },
   { kind: "qa", label: "Savol-javob", hint: "Savollar va ularga ovoz" },
   { kind: "open", label: "Ochiq javob", hint: "Erkin matnli javoblar" },
@@ -139,8 +147,11 @@ export type Room = {
   /** Ma'ruzachi sifatida ulanganmi (kalit to'g'ri bo'lsa). */
   presenter: boolean;
   setPos: (pos: number) => void;
+  setView: (hideQr: boolean, hideResults: boolean) => void;
   vote: (slideId: number, value: number) => Promise<void>;
   words: (slideId: number, words: string[]) => Promise<void>;
+  split: (slideId: number, shares: number[]) => Promise<void>;
+  setName: (name: string) => Promise<void>;
   ask: (slideId: number, text: string) => Promise<void>;
   upvote: (questionId: number, slideId: number) => Promise<void>;
   reveal: (slideId: number, on: boolean) => Promise<void>;
@@ -192,7 +203,9 @@ export function useRoom(room: string, wantPresenter: boolean): Room {
       setError(text);
     };
 
-    conn.on("pos", (pos: number) => patch((s) => (s.presenter ? s : { ...s, pos })));
+    // Boshqa boshqaruvchi (masalan, planshet) slaydni almashtirsa, bu ekran ham o'tadi.
+    conn.on("pos", (pos: number) => patch((s) => ({ ...s, pos: Math.max(0, Math.min(pos, Math.max(0, s.slides.length - 1))) })));
+    conn.on("view", (hideQr: boolean, hideResults: boolean) => patch((s) => ({ ...s, hideQr, hideResults })));
     conn.on("results", (id: number, data: Result) => patch((s) => ({ ...s, results: { ...s.results, [id]: data } })));
     conn.on("participants", (n: number) => patch((s) => ({ ...s, participants: n })));
     conn.on("reveal", (id: number, correct: number) =>
@@ -216,9 +229,7 @@ export function useRoom(room: string, wantPresenter: boolean): Room {
       conn
         .invoke<Snapshot>("Sync")
         .then((s) => {
-          // Ma'ruzachi o'z joyida qoladi (muharrirda slayd qo'shilsa ham).
-          const mine = snapRef.current;
-          setSnap(mine?.presenter ? { ...s, pos: Math.min(mine.pos, Math.max(0, s.slides.length - 1)) } : s);
+          setSnap(s);
         })
         .catch(() => {});
     });
@@ -228,10 +239,13 @@ export function useRoom(room: string, wantPresenter: boolean): Room {
     });
     conn.onreconnecting(() => setStatus("connecting"));
     conn.onreconnected(() => {
-      const pos = snapRef.current?.presenter ? snapRef.current.pos : null;
+      const mine = snapRef.current?.presenter ? snapRef.current : null;
+      const pos = mine ? mine.pos : null;
       join()
         .then(() => {
-          if (pos !== null) {
+          // Server qayta ishga tushgan bo'lsa (joy 0 ga qaytgan) — o'z joyimizni tiklaymiz; aks holda umumiy joyga ergashamiz.
+          if (pos !== null && pos > 0 && snapRef.current?.pos === 0 && mine) {
+            if (mine.hideQr || mine.hideResults) conn.invoke("SetView", !!mine.hideQr, !!mine.hideResults).catch(() => {});
             patch((s) => ({ ...s, pos: Math.min(pos, Math.max(0, s.slides.length - 1)) }));
             conn.invoke("SetPos", pos).catch(() => {});
           }
@@ -268,9 +282,26 @@ export function useRoom(room: string, wantPresenter: boolean): Room {
         setSnap({ ...s, pos: p });
         call("SetPos", p).catch(() => {});
       },
+      setView: (hideQr, hideResults) => {
+        const s = snapRef.current;
+        if (!s || !s.presenter) return;
+        setSnap({ ...s, hideQr, hideResults });
+        call("SetView", hideQr, hideResults).catch(() => {});
+      },
       vote: async (slideId, value) => {
         await call("Vote", slideId, value);
         setMine(slideId, (m) => ({ ...m, value }));
+      },
+      setName: async (name) => {
+        const saved = (await call("SetName", name)) as string;
+        try {
+          localStorage.setItem("room-fish", saved);
+        } catch {}
+        setSnap((s) => (s ? { ...s, name: saved } : s));
+      },
+      split: async (slideId, shares) => {
+        await call("Split", slideId, shares);
+        setMine(slideId, (m) => ({ ...m, shares }));
       },
       words: async (slideId, words) => {
         const own = (await call("Words", slideId, words)) as string[];

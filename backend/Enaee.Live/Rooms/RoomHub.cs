@@ -19,7 +19,10 @@ public sealed record RoomSnapshot(
     Dictionary<long, object> Results,
     Dictionary<long, Mine> Mine,
     int Participants,
-    bool Presenter);
+    bool Presenter,
+    string? Name = null,
+    bool HideQr = false,
+    bool HideResults = false);
 
 /// <summary>
 /// Muharrirda yaratilgan taqdimotlar uchun jonli ulanish. Har taqdimot — alohida xona (SignalR guruhi).
@@ -35,6 +38,7 @@ public sealed class RoomHub(
     private const string DeckKey = "deck";
     private const string PidKey = "pid";
     private const string PresenterKey = "presenter";
+    private const string NameKey = "name";
 
     public async Task<RoomSnapshot> Join(string room, Guid participantId)
     {
@@ -46,7 +50,25 @@ public sealed class RoomHub(
         await Groups.AddToGroupAsync(Context.ConnectionId, deck.Id);
         state.Enter(Context.ConnectionId, deck.Id, participantId);
         broadcaster.MarkPresence(deck.Id);
-        return await SnapshotAsync(deck, participantId, presenter: false);
+        var snap = await SnapshotAsync(deck, participantId, presenter: false);
+        if (snap.Name is null) Context.Items.Remove(NameKey);
+        else Context.Items[NameKey] = true;
+        return snap;
+    }
+
+    /// <summary>Ishtirokchi F.I.Sh. ni kiritadi (shundan keyingina javob bera oladi). Qayta chaqirilsa, yangilanadi.</summary>
+    public async Task<string> SetName(string name)
+    {
+        var pid = RawPid();
+        var deck = DeckId();
+        var n = TextUtil.Clean(name, 100).Replace('\n', ' ');
+        if (n.Length < 3 || !n.Any(char.IsLetter)) throw new HubException("Familiya, ism va sharifingizni to'liq yozing.");
+        var row = await db.DeckParticipants.FirstOrDefaultAsync(x => x.DeckId == deck && x.ParticipantId == pid);
+        if (row is null) db.DeckParticipants.Add(new DeckParticipant { DeckId = deck, ParticipantId = pid, Name = n, CreatedAt = DateTime.UtcNow });
+        else row.Name = n;
+        await db.SaveChangesAsync();
+        Context.Items[NameKey] = true;
+        return n;
     }
 
     public async Task<RoomSnapshot> JoinPresenter(string deckId, string key)
@@ -82,6 +104,15 @@ public sealed class RoomHub(
         if (pos is < 0 or > 2000) throw new HubException("Noto'g'ri slayd raqami.");
         var deck = DeckId();
         return state.SetPos(deck, pos) ? Clients.OthersInGroup(deck).SendAsync("pos", pos) : Task.CompletedTask;
+    }
+
+    /// <summary>QR kod va javoblarni yashirish/ko'rsatish — barcha ekranlarga (planshet, proyektor) birdek.</summary>
+    public Task SetView(bool hideQr, bool hideResults)
+    {
+        RequirePresenter();
+        var deck = DeckId();
+        state.SetView(deck, hideQr, hideResults);
+        return Clients.OthersInGroup(deck).SendAsync("view", hideQr, hideResults);
     }
 
     /// <summary>Viktorinada to'g'ri javobni ko'rsatish yoki yashirish.</summary>
@@ -128,6 +159,27 @@ public sealed class RoomHub(
         await using var tx = await db.Database.BeginTransactionAsync();
         await db.Responses.Where(r => r.InteractionId == id && r.ParticipantId == pid).ExecuteDeleteAsync();
         db.Responses.Add(new Response { InteractionId = id, ParticipantId = pid, Value = value, CreatedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        broadcaster.MarkResults(slide.Id);
+    }
+
+    /// <summary>Taqsimot: har variantga foiz (butun son), jami aniq 100. Qayta yuborilsa, avvalgisi almashtiriladi.</summary>
+    public async Task Split(long slideId, int[] shares)
+    {
+        var pid = Pid();
+        var (slide, data) = await Slide(slideId, SlideKinds.Split);
+        var n = data.Options?.Length ?? 0;
+        if (shares is null || shares.Length != n || n == 0) throw new HubException("Slayd o'zgargan. Sahifani yangilang.");
+        if (shares.Any(v => v is < 0 or > 100)) throw new HubException("Har bir ulush 0 dan 100 gacha bo'lishi kerak.");
+        if (shares.Sum() != 100) throw new HubException($"Jami 100% bo'lishi kerak (hozir {shares.Sum()}%).");
+        var id = SlideKinds.InteractionId(slide.Id);
+        var now = DateTime.UtcNow;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Responses.Where(r => r.InteractionId == id && r.ParticipantId == pid).ExecuteDeleteAsync();
+        for (var i = 0; i < n; i++)
+            if (shares[i] > 0)
+                db.Responses.Add(new Response { InteractionId = id, ParticipantId = pid, Value = shares[i], Text = i.ToString(), CreatedAt = now });
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         broadcaster.MarkResults(slide.Id);
@@ -203,8 +255,19 @@ public sealed class RoomHub(
             list.Add(new RoomSlide(s.Id, s.Kind, presenter ? d : d with { Correct = null }));
             if (!SlideKinds.IsInteractive(s.Kind)) continue;
             var def = SlideKinds.ToDef(s, d);
-            res[s.Id] = await results.ComputeAsync(def);
+            res[s.Id] = await RoomResults.ComputeAsync(db, results, s, d);
             if (pid is not { } p) continue;
+            if (s.Kind == SlideKinds.Split)
+            {
+                var own = await db.Responses.Where(r => r.InteractionId == def.Id && r.ParticipantId == p)
+                    .Select(r => new { r.Text, r.Value }).ToListAsync();
+                if (own.Count == 0) continue;
+                var shares = new int[d.Options?.Length ?? 0];
+                foreach (var r in own)
+                    if (int.TryParse(r.Text, out var i) && i >= 0 && i < shares.Length) shares[i] = r.Value ?? 0;
+                mine[s.Id] = new Mine(Shares: shares);
+                continue;
+            }
             if (def.Type == InteractionDef.Qa)
             {
                 var upvoted = await db.QuestionVotes
@@ -223,9 +286,13 @@ public sealed class RoomHub(
                     : new Mine(Value: rows[^1].Value);
             }
         }
+        var name = pid is { } who
+            ? await db.DeckParticipants.Where(x => x.DeckId == deck.Id && x.ParticipantId == who).Select(x => x.Name).FirstOrDefaultAsync()
+            : null;
+        var view = state.View(deck.Id);
         var pos = Math.Clamp(state.Pos(deck.Id), 0, Math.Max(0, list.Count - 1));
         return new RoomSnapshot(deck.Id, deck.Title, deck.Code, options.PublicUrl + "/j/" + deck.Code,
-            list.ToArray(), pos, revealed, res, mine, state.Count(deck.Id), presenter);
+            list.ToArray(), pos, revealed, res, mine, state.Count(deck.Id), presenter, name, view.HideQr, view.HideResults);
     }
 
     private async Task<Deck> FindDeck(string? room)
@@ -239,8 +306,16 @@ public sealed class RoomHub(
     private string DeckId() =>
         Context.Items.TryGetValue(DeckKey, out var v) && v is string s ? s : throw new HubException("Avval taqdimotga ulaning.");
 
-    private Guid Pid() =>
+    private Guid RawPid() =>
         Context.Items.TryGetValue(PidKey, out var v) && v is Guid g ? g : throw new HubException("Avval taqdimotga ulaning.");
+
+    /// <summary>Javob beruvchi ishtirokchi: F.I.Sh. kiritilgan bo'lishi shart.</summary>
+    private Guid Pid()
+    {
+        var pid = RawPid();
+        if (!Context.Items.ContainsKey(NameKey)) throw new HubException("Avval familiya, ism va sharifingizni kiriting.");
+        return pid;
+    }
 
     private void RequirePresenter()
     {
