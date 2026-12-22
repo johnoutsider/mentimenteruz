@@ -206,7 +206,13 @@ export function useRoom(room: string, wantPresenter: boolean, announce = false):
     };
 
     // Boshqa boshqaruvchi (masalan, planshet) slaydni almashtirsa, bu ekran ham o'tadi.
-    conn.on("pos", (pos: number) => patch((s) => ({ ...s, pos: Math.max(0, Math.min(pos, Math.max(0, s.slides.length - 1))) })));
+    conn.on("pos", (pos: number) =>
+      patch((s) => {
+        const p = Math.max(0, Math.min(pos, Math.max(0, s.slides.length - 1)));
+        // Yangi slaydda javoblar yopiq boshlanadi.
+        return p === s.pos ? s : { ...s, pos: p, hideResults: true };
+      }),
+    );
     conn.on("view", (hideQr: boolean, hideResults: boolean) => patch((s) => ({ ...s, hideQr, hideResults })));
     conn.on("results", (id: number, data: Result) => patch((s) => ({ ...s, results: { ...s.results, [id]: data } })));
     conn.on("participants", (n: number) => patch((s) => ({ ...s, participants: n })));
@@ -281,7 +287,7 @@ export function useRoom(room: string, wantPresenter: boolean, announce = false):
         if (!s || !s.presenter) return;
         const p = Math.max(0, Math.min(s.slides.length - 1, pos));
         if (p === s.pos) return;
-        setSnap({ ...s, pos: p });
+        setSnap({ ...s, pos: p, hideResults: true });
         call("SetPos", p).catch(() => {});
       },
       setView: (hideQr, hideResults) => {

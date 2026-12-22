@@ -45,7 +45,9 @@ function Body({ text }: { text: string }) {
 const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
 /** Bitta slayd (16:9). O'lchamlar konteyner eniga nisbatan (cqw) — istalgan kattalikda bir xil ko'rinadi. */
-export function SlideStage({ slide, result, revealed, join, onHide, hideResults, hideQr }: StageProps) {
+export function SlideStage({ slide, result: live, revealed, join, onHide, hideResults, hideQr }: StageProps) {
+  // Javoblar yopiq: ko'rinish o'zgarmaydi, faqat sonlar nol turadi; ochilganda haqiqiy natija chiqadi.
+  const result = hideResults ? undefined : live;
   if (!slide) {
     return (
       <div className="rs">
@@ -114,8 +116,8 @@ export function SlideStage({ slide, result, revealed, join, onHide, hideResults,
             <div className="rs-split-card" key={i}>
               <span className="rs-split-n">{String(n + 1).padStart(2, "0")}</span>
               <span className="rs-split-label">{o}</span>
-              <b className="rs-split-val">{hideResults || answers === 0 ? "…" : fmt(v)} %</b>
-              {!hideResults && answers > 0 ? <i className="rs-split-fill" style={{ width: `${(v / max) * 100}%`, background: COLORS[i % COLORS.length] }} /> : null}
+              <b className="rs-split-val">{fmt(v)} %</b>
+              {answers > 0 ? <i className="rs-split-fill" style={{ width: `${(v / max) * 100}%`, background: COLORS[i % COLORS.length] }} /> : null}
             </div>
           );
         })}
@@ -188,16 +190,14 @@ export function SlideStage({ slide, result, revealed, join, onHide, hideResults,
 
   const interactive = isInteractive(kind);
   return (
-    <div className="rs" data-kind={kind} data-hidden={interactive && hideResults ? "" : undefined}>
+    <div className="rs" data-kind={kind}>
       <div className="rs-in">
         {interactive ? (
           <>
             <h2 className="rs-question">{title || "Savol matni kiritilmagan"}</h2>
             <div className="rs-row">
               <div className="rs-main">
-                {hideResults && kind !== "poll" && kind !== "quiz" && kind !== "split" ? (
-                  <div className="rs-hidden">Javoblar yashirilgan<br /><b>{answers}</b> ta javob keldi</div>
-                ) : content}
+                {content}
               </div>
               {join && !hideQr ? (
                 <aside className="rs-qr">
@@ -212,7 +212,7 @@ export function SlideStage({ slide, result, revealed, join, onHide, hideResults,
               <div className="rs-join">
                 <div className="rs-join-stats">
                   <span><b>{join.participants}</b> ishtirokchi</span>
-                  <span><b>{answers}</b> javob</span>
+                  <span><b>{live?.total ?? live?.participants ?? live?.questions?.length ?? 0}</b> javob</span>
                 </div>
               </div>
             ) : null}

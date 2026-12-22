@@ -104,6 +104,8 @@ public sealed class RoomHub(
         if (pos is < 0 or > 2000) throw new HubException("Noto'g'ri slayd raqami.");
         var deck = DeckId();
         state.Touch(deck);
+        // Har yangi slaydda javoblar yopiq boshlanadi (mijozlar "pos" kelganda o'zlari ham yopadi).
+        if (state.Pos(deck) != pos) state.SetView(deck, state.View(deck).HideQr, true);
         return state.SetPos(deck, pos) ? Clients.OthersInGroup(deck).SendAsync("pos", pos) : Task.CompletedTask;
     }
 

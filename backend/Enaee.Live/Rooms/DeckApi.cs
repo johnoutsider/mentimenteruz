@@ -335,7 +335,8 @@ public static class DeckApi
             var id = state.Current;
             if (id is null || !await db.Decks.AnyAsync(d => d.Id == id))
                 id = await db.Decks.AsNoTracking().OrderByDescending(d => d.UpdatedAt).Select(d => d.Id).FirstOrDefaultAsync();
-            return Results.Ok(new { id });
+            // live: boshqaruvchi «Ko'rsatish» da ochgan — telefonlar shu taqdimotga o'tadi.
+            return Results.Ok(new { id, live = id is not null && id == state.Current });
         });
 
         app.MapGet("/api/deck-image/{imageId:guid}", async (Guid imageId, HttpResponse res, LiveDb db) =>

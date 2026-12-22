@@ -162,7 +162,7 @@ public sealed class RoomState
     private readonly ConcurrentDictionary<string, (bool HideQr, bool HideResults)> _view = new();
 
     /// <summary>Ekran ko'rinishi (QR va javoblar yashirilganmi) — barcha boshqaruvchi va ekranlarda bir xil.</summary>
-    public (bool HideQr, bool HideResults) View(string deck) => _view.GetValueOrDefault(deck);
+    public (bool HideQr, bool HideResults) View(string deck) => _view.TryGetValue(deck, out var v) ? v : (false, true);
 
     public void SetView(string deck, bool hideQr, bool hideResults) => _view[deck] = (hideQr, hideResults);
 

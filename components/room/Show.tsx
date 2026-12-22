@@ -28,8 +28,11 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
     if (!presenter) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if ((e.target as HTMLElement | null)?.closest?.("input,textarea,button,a")) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("input,textarea,select")) return;
       const k = e.key;
+      // Kliker tugmalari fokus tugmada tursa ham ishlaydi; faqat Probel/Enter tugmaning o'ziga qoladi.
+      if ((k === " " || k === "Enter") && el?.closest?.("button,a")) return;
       if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || (k === " " && !e.shiftKey)) {
         e.preventDefault();
         room.setPos(pos + 1);
@@ -39,10 +42,15 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       } else if (k === "Home") room.setPos(0);
       else if (k === "End") room.setPos(slides.length - 1);
       else if (k === "f" || k === "F") void toggleFull();
+      // Klikerdagi «qora ekran» tugmasi (B yoki nuqta): javoblarni ochadi/yopadi.
+      else if ((k === "b" || k === "B" || k === ".") && slide && isInteractive(slide.kind)) {
+        e.preventDefault();
+        room.setView(hideQr, !hideResults);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [presenter, pos, slides.length, room]);
+  }, [presenter, pos, slides.length, room, slide, hideQr, hideResults]);
 
   const act = (p: Promise<void>) => p.catch(() => setNote("Amal bajarilmadi. Aloqani tekshiring."));
 
@@ -100,7 +108,7 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
             {slide && isInteractive(slide.kind) ? (
               <>
                 <button className="rm-btn rm-btn-sm" type="button" data-off={hideResults ? "" : undefined} onClick={() => saveView(hideQr, !hideResults)}>
-                  {hideResults ? "👁 Javoblarni ko'rsatish" : "🙈 Javoblarni yashirish"}
+                  {hideResults ? "👁 Javoblarni ochish (B)" : "🙈 Javoblarni yopish (B)"}
                 </button>
                 <button className="rm-btn rm-btn-sm" type="button" data-off={hideQr ? "" : undefined} onClick={() => saveView(!hideQr, hideResults)}>
                   {hideQr ? "▣ QR kodni ko'rsatish" : "▢ QR kodni yashirish"}

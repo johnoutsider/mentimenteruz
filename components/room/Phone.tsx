@@ -15,6 +15,23 @@ export function Phone({ code }: { code: string }) {
     if (snap) document.title = snap.title;
   }, [snap?.title]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Boshqaruvchi boshqa taqdimotni ko'rsatayotgan bo'lsa, telefon eski taqdimotda qolib ketmaydi.
+  const deckId = snap?.deckId;
+  useEffect(() => {
+    if (!deckId) return;
+    const check = async () => {
+      try {
+        const r = await fetch("/api/current", { cache: "no-store" });
+        if (!r.ok) return;
+        const d = (await r.json()) as { id: string | null; live?: boolean };
+        if (d.live && d.id && d.id !== deckId) window.location.replace(`/j/${d.id}`);
+      } catch {}
+    };
+    void check();
+    const t = window.setInterval(() => void check(), 8000);
+    return () => window.clearInterval(t);
+  }, [deckId]);
+
   if (room.status === "missing") {
     return (
       <div className="rm-page">
