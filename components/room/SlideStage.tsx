@@ -70,12 +70,18 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
     content = d.image ? <img className="rs-full" src={imageUrl(d.image)} alt={title ?? ""} draggable={false} /> : <div className="rs-empty">Rasm yuklanmagan</div>;
   } else if (kind === "text") {
     content = (
-      <div className={`rs-text${d.image ? " rs-text-img" : ""}`}>
+      <div className={`rs-text${d.image || d.join ? " rs-text-img" : ""}`}>
         <div>
           {title ? <h2 className="rs-title">{title}</h2> : null}
           {d.body ? <Body text={d.body} /> : null}
         </div>
-        {d.image ? <img src={imageUrl(d.image)} alt="" draggable={false} /> : null}
+        {d.image ? <img src={imageUrl(d.image)} alt="" draggable={false} /> : d.join ? (
+          <div className="rs-linkqr">
+            <img src={`/api/deck-qr/${d.join}.png`} alt="QR kod" draggable={false} />
+            <b>Anonim so&apos;rovnoma</b>
+            <span>kod {d.join.replace(/^(\d{3})(\d{3})$/, "$1 $2")}</span>
+          </div>
+        ) : null}
       </div>
     );
   } else if (kind === "poll" || kind === "quiz") {

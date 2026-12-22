@@ -49,9 +49,10 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
         </div>
         <b>{caption}</b>
         {note ? <small>{note}</small> : null}
-        <span className="rn-qr-meta">
-          {join.url.replace(/^https?:\/\//, "").replace(/\/j\/\d+$/, "/join")} · kod {join.code.replace(/^(\d{3})(\d{3})$/, "$1 $2")}
-        </span>
+        <div className="rn-join">
+          <span className="rn-join-url">{join.url.replace(/^https?:\/\//, "").replace(/\/j\/\d+$/, "/join")}</span>
+          <span className="rn-join-code"><small>Kod</small>{join.code.replace(/^(\d{3})(\d{3})$/, "$1 $2")}</span>
+        </div>
         <span className="rn-qr-meta">{join.participants} iştirokçi · {answers} javob</span>
       </aside>
     ) : null;
@@ -63,7 +64,6 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
     const shown = open && (result?.total ?? 0) > 0;
     // Javoblar ochilganda eng ko'p ulush olgan yo'nalish birinchi turadi.
     if (shown) list.sort((a, b) => (shares[b.i] ?? 0) - (shares[a.i] ?? 0) || a.i - b.i);
-    const max = Math.max(1, ...shares);
     const others = (result?.others ?? []).filter((t) => t.text.trim());
     const lines = (d.body ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
     const cols = list.length <= 5 ? Math.max(1, list.length) : list.length <= 10 ? 5 : 6;
@@ -93,7 +93,6 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
                       <Icon name={d.icons?.[i]} />
                       <span className="rn-card-label">{o}</span>
                       <span className="rn-pill" data-on={shown ? "" : undefined}>{shown ? fmt(v) : "…"} %</span>
-                      {shown ? <i className="rn-fill" style={{ width: `${(v / max) * 100}%` }} /> : null}
                     </div>
                   );
                 })}

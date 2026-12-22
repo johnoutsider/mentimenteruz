@@ -68,6 +68,8 @@ public sealed class Deck
     public string Code { get; set; } = "";
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    /// <summary>Anonim so'rovnoma: F.I.Sh. so'ralmaydi, har kim savollarni o'zi varaqlab o'tadi.</summary>
+    public bool Anonymous { get; set; }
 }
 
 /// <summary>Taqdimot slaydi. Kind — turi (image, text, poll, quiz, scale, wordcloud, qa, open); Data — mazmuni (JSON).</summary>
@@ -236,6 +238,7 @@ public sealed class LiveDb(DbContextOptions<LiveDb> options) : DbContext(options
                         "CreatedAt" timestamp with time zone NOT NULL,
                         PRIMARY KEY ("DeckId", "ParticipantId"));
                     """);
+                await db.Database.ExecuteSqlRawAsync("""ALTER TABLE "Decks" ADD COLUMN IF NOT EXISTS "Anonymous" boolean NOT NULL DEFAULT false;""");
                 return;
             }
             catch (Exception e) when (attempt < 30)

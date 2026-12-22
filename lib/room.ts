@@ -20,6 +20,8 @@ export type SlideData = {
   kicker?: string | null;
   banner?: string[] | null;
   icons?: string[] | null;
+  /** Matn slaydida: boshqa (anonim) taqdimot kodi — QR va havola chiqadi. */
+  join?: string | null;
 };
 
 /** Sarlavhadagi ajratish belgilarini (*) olib tashlaydi — oddiy ko'rinish va telefon uchun. */
@@ -63,6 +65,8 @@ export type Snapshot = {
   /** Ekran ko'rinishi: barcha boshqaruvchi va ekranlarda bir xil. */
   hideQr?: boolean;
   hideResults?: boolean;
+  /** Anonim so'rovnoma: ism so'ralmaydi, ishtirokchi savollarni o'zi varaqlaydi. */
+  anonymous?: boolean;
 };
 
 export const KINDS: { kind: Kind; label: string; hint: string }[] = [
@@ -91,9 +95,9 @@ function storage(): Storage | null {
   }
 }
 
-function participantId(): string {
+function participantId(key = PID_KEY): string {
   const s = storage();
-  let id = s?.getItem(PID_KEY);
+  let id = s?.getItem(key);
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) {
     const b = new Uint8Array(16);
     crypto.getRandomValues(b);
@@ -101,7 +105,7 @@ function participantId(): string {
     b[8] = (b[8] & 0x3f) | 0x80;
     const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
     id = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-    s?.setItem(PID_KEY, id);
+    s?.setItem(key, id);
   }
   return id;
 }
@@ -206,6 +210,8 @@ export function useRoom(room: string, wantPresenter: boolean, announce = false):
         }
       }
       s ??= await conn.invoke<Snapshot>("Join", room, participantId());
+      // Anonim so'rovnomada ism bilan bog'lanmagan alohida identifikator ishlatiladi.
+      if (s.anonymous && !s.presenter) s = await conn.invoke<Snapshot>("UseAnon", participantId(`${PID_KEY}-anon-${s.deckId}`));
       if (stopped) return;
       setSnap(s);
       setStatus("online");

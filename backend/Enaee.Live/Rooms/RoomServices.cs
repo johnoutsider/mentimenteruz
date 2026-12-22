@@ -22,7 +22,9 @@ public sealed record SlideData(
     string? Theme = null,
     string? Kicker = null,
     string[]? Banner = null,
-    string[]? Icons = null);
+    string[]? Icons = null,
+    // Matn slaydida: boshqa (masalan, anonim) taqdimotning 6 xonali kodi — QR va havola chiqadi.
+    string? Join = null);
 
 public static partial class SlideKinds
 {
@@ -84,6 +86,7 @@ public static partial class SlideKinds
             Kicker: navy ? TextUtil.Clean(d.Kicker, 120).Replace('\n', ' ') : null,
             Banner: banner is { Length: > 0 } ? banner : null,
             Icons: icons,
+            Join: kind == Text && d.Join is { Length: 6 } j && j.All(char.IsAsciiDigit) ? j : null,
             Image: kind is Image or Text ? image : null,
             Options: options,
             Correct: correct,

@@ -22,7 +22,8 @@ public sealed record RoomSnapshot(
     bool Presenter,
     string? Name = null,
     bool HideQr = false,
-    bool HideResults = false);
+    bool HideResults = false,
+    bool Anonymous = false);
 
 /// <summary>
 /// Muharrirda yaratilgan taqdimotlar uchun jonli ulanish. Har taqdimot — alohida xona (SignalR guruhi).
@@ -56,11 +57,25 @@ public sealed class RoomHub(
         return snap;
     }
 
+    /// <summary>Anonim so'rovnoma: ishtirokchi ism bilan bog'lanmagan alohida tasodifiy identifikator bilan javob beradi.</summary>
+    public async Task<RoomSnapshot> UseAnon(Guid anonId)
+    {
+        if (anonId == Guid.Empty) throw new HubException("Noto'g'ri identifikator.");
+        RawPid();
+        var deck = await FindDeck(DeckId());
+        if (!deck.Anonymous) throw new HubException("Bu taqdimot anonim emas.");
+        Context.Items[PidKey] = anonId;
+        Context.Items[NameKey] = true;
+        state.Enter(Context.ConnectionId, deck.Id, anonId);
+        return await SnapshotAsync(deck, anonId, presenter: false);
+    }
+
     /// <summary>Ishtirokchi F.I.Sh. ni kiritadi (shundan keyingina javob bera oladi). Qayta chaqirilsa, yangilanadi.</summary>
     public async Task<string> SetName(string name)
     {
         var pid = RawPid();
         var deck = DeckId();
+        if (await db.Decks.AnyAsync(d => d.Id == deck && d.Anonymous)) throw new HubException("Bu so'rovnoma anonim: ism so'ralmaydi.");
         var n = TextUtil.Clean(name, 100).Replace('\n', ' ');
         if (n.Length < 3 || !n.Any(char.IsLetter)) throw new HubException("Familiya, ism va sharifingizni to'liq yozing.");
         var row = await db.DeckParticipants.FirstOrDefaultAsync(x => x.DeckId == deck && x.ParticipantId == pid);
@@ -98,23 +113,28 @@ public sealed class RoomHub(
 
     // ---------- Ma'ruzachi ----------
 
-    public Task SetPos(int pos)
+    public async Task SetPos(int pos)
     {
         RequirePresenter();
         if (pos is < 0 or > 2000) throw new HubException("Noto'g'ri slayd raqami.");
         var deck = DeckId();
-        state.Touch(deck);
+        await TouchAsync(deck);
         // Har yangi slaydda javoblar yopiq boshlanadi (mijozlar "pos" kelganda o'zlari ham yopadi).
         if (state.Pos(deck) != pos) state.SetView(deck, state.View(deck).HideQr, true);
-        return state.SetPos(deck, pos) ? Clients.OthersInGroup(deck).SendAsync("pos", pos) : Task.CompletedTask;
+        if (state.SetPos(deck, pos)) await Clients.OthersInGroup(deck).SendAsync("pos", pos);
     }
 
     /// <summary>Boshqaruvchi taqdimotni «Ko'rsatish» sahifasida ochdi: bosh sahifa shu taqdimotga o'tadi.</summary>
     public Task Present()
     {
         RequirePresenter();
-        state.Touch(DeckId());
-        return Task.CompletedTask;
+        return TouchAsync(DeckId());
+    }
+
+    /// <summary>Anonim so'rovnoma «joriy taqdimot» bo'lmaydi: asosiy taqdimotdagi telefonlar unga ko'chib ketmasin.</summary>
+    private async Task TouchAsync(string deck)
+    {
+        if (!await db.Decks.AnyAsync(d => d.Id == deck && d.Anonymous)) state.Touch(deck);
     }
 
     /// <summary>QR kod va javoblarni yashirish/ko'rsatish — barcha ekranlarga (planshet, proyektor) birdek.</summary>
@@ -310,7 +330,7 @@ public sealed class RoomHub(
         var view = state.View(deck.Id);
         var pos = Math.Clamp(state.Pos(deck.Id), 0, Math.Max(0, list.Count - 1));
         return new RoomSnapshot(deck.Id, deck.Title, deck.Code, options.PublicUrl + "/j/" + deck.Code,
-            list.ToArray(), pos, revealed, res, mine, state.Count(deck.Id), presenter, name, view.HideQr, view.HideResults);
+            list.ToArray(), pos, revealed, res, mine, state.Count(deck.Id), presenter, name, view.HideQr, view.HideResults, deck.Anonymous);
     }
 
     private async Task<Deck> FindDeck(string? room)

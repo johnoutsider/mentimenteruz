@@ -17,20 +17,22 @@ export function Phone({ code }: { code: string }) {
 
   // Boshqaruvchi boshqa taqdimotni ko'rsatayotgan bo'lsa, telefon eski taqdimotda qolib ketmaydi.
   const deckId = snap?.deckId;
+  const anonymous = !!snap?.anonymous;
+  const [step, setStep] = useState(0);
   useEffect(() => {
-    if (!deckId) return;
+    if (!deckId || anonymous) return;
     const check = async () => {
       try {
         const r = await fetch("/api/current", { cache: "no-store" });
         if (!r.ok) return;
         const d = (await r.json()) as { id: string | null; live?: boolean };
-        if (d.live && d.id && d.id !== deckId) window.location.replace(`/j/${d.id}`);
+        if (d.live && d.id && d.id !== deckId && !anonymous) window.location.replace(`/j/${d.id}`);
       } catch {}
     };
     void check();
     const t = window.setInterval(() => void check(), 8000);
     return () => window.clearInterval(t);
-  }, [deckId]);
+  }, [deckId, anonymous]);
 
   if (room.status === "missing") {
     return (
@@ -46,6 +48,32 @@ export function Phone({ code }: { code: string }) {
     return (
       <div className="rm-page">
         <div className="rp rm-note">{room.status === "offline" ? (room.error ?? "Aloqa yo'q.") : "Ulanmoqda…"}</div>
+      </div>
+    );
+  }
+  if (snap.anonymous) {
+    const n = snap.slides.length;
+    const i = Math.min(step, n);
+    const cur = snap.slides[i] ?? null;
+    return (
+      <div className="rm-page">
+        <div className="rp">
+          <div className="rp-head">
+            <b>{snap.title}</b>
+            <span>{cur ? `${i + 1} / ${n}` : ""}{room.status !== "online" ? " · aloqa tiklanmoqda" : ""}</span>
+          </div>
+          <div className="rp-anon">Anonim so&apos;rovnoma: ismingiz so&apos;ralmaydi va saqlanmaydi.</div>
+          {cur ? <Answer key={cur.id} room={room} slide={cur} /> : (
+            <div className="rp-done">
+              <h1 className="rp-name-title">Rahmat!</h1>
+              <p className="rm-note">Fikrlaringiz qabul qilindi. Ular keyingi master-klasslarni yaxshilashga yordam beradi.</p>
+            </div>
+          )}
+          <div className="rm-row rp-steps">
+            {i > 0 ? <button className="rm-btn" type="button" onClick={() => setStep(i - 1)}>← Oldingi</button> : null}
+            {cur ? <button className="rm-btn rm-btn-main" type="button" onClick={() => setStep(i + 1)}>{i + 1 < n ? "Keyingi →" : "Yakunlash"}</button> : null}
+          </div>
+        </div>
       </div>
     );
   }
@@ -136,7 +164,11 @@ function Answer({ room, slide }: { room: Room; slide: RoomSlide }) {
     return (
       <>
         <div className="rp-slide"><SlideStage slide={slide} /></div>
-        <div className="rp-watch">Savol chiqqanda shu yerda javob berasiz.</div>
+        {d.join ? (
+          <a className="rm-btn rm-btn-main rp-link" href={`/j/${d.join}`} target="_blank" rel="noreferrer">Anonim so&apos;rovnomani ochish →</a>
+        ) : snap.anonymous ? null : (
+          <div className="rp-watch">Savol chiqqanda shu yerda javob berasiz.</div>
+        )}
       </>
     );
   }

@@ -8,7 +8,7 @@ import { filesToImages } from "@/lib/roomUpload";
 import { KeyGate } from "./Dashboard";
 import { SlideStage } from "./SlideStage";
 
-type DeckFull = { id: string; title: string; code: string; joinUrl: string; slides: RoomSlide[] };
+type DeckFull = { id: string; title: string; code: string; joinUrl: string; anonymous?: boolean; slides: RoomSlide[] };
 
 const blank = (kind: Kind): SlideData => {
   switch (kind) {
@@ -196,6 +196,13 @@ export function Editor({ id }: { id: string }) {
         <a href="/admin">← Taqdimotlar</a>
         <input className="rm-input" style={{ maxWidth: 420, fontWeight: 700 }} value={deck.title} maxLength={200} onChange={(e) => rename(e.target.value)} aria-label="Taqdimot nomi" />
         <span className="rm-note" style={{ color: "#cfe0ff" }}>{saved ? "Saqlangan" : "Saqlanmoqda…"}</span>
+        <label className="rm-anon" title="F.I.Sh. so'ralmaydi; har kim havola orqali savollarni o'zi o'tadi">
+          <input type="checkbox" checked={!!deck.anonymous} onChange={(e) => {
+            const anonymous = e.target.checked;
+            setDeck({ ...deck, anonymous });
+            api(`/${id}`, { method: "PUT", body: { anonymous } }).catch(fail);
+          }} /> Anonim so&apos;rovnoma
+        </label>
         <span className="rm-grow" />
         <span>Kod: <span className="rm-code">{deck.code}</span></span>
         <a className="rm-btn rm-btn-sm" href={`/api/decks/${id}/export.csv?key=${encodeURIComponent(getKey() ?? "")}`}>Natijalar (Excel)</a>
@@ -331,6 +338,9 @@ export function Editor({ id }: { id: string }) {
                     <label className="rm-label" htmlFor="rm-body">Matn</label>
                     <textarea id="rm-body" className="rm-area" value={d.body ?? ""} maxLength={4000} onChange={(e) => change({ body: e.target.value })} />
                     <div className="rm-note">Ro&apos;yxat uchun satrni «- » bilan boshlang.</div>
+                    <label className="rm-label" htmlFor="rm-join">Boshqa (anonim) so&apos;rovnoma kodi — slaydda QR va telefonda havola chiqadi</label>
+                    <input id="rm-join" className="rm-input rm-code" style={{ maxWidth: 200 }} inputMode="numeric" maxLength={6} placeholder="masalan 123456" value={d.join ?? ""}
+                      onChange={(e) => change({ join: e.target.value.replace(/\D/g, "") })} />
                     <div className="rm-row" style={{ marginTop: 12 }}>
                       <button className="rm-btn rm-btn-sm" type="button" onClick={() => imgRef.current?.click()}>{d.image ? "Rasmni almashtirish" : "Rasm qo'shish"}</button>
                       {d.image ? (

@@ -9,7 +9,7 @@ using QRCoder;
 
 namespace Enaee.Live.Rooms;
 
-public sealed record DeckInput(string? Title);
+public sealed record DeckInput(string? Title, bool? Anonymous = null);
 public sealed record SlideInput(string? Kind, SlideData? Data, int? Pos);
 public sealed record SlideBatch(SlideInput[]? Slides);
 
@@ -75,7 +75,7 @@ public static class DeckApi
         g.MapGet("", async (LiveDb db) =>
         {
             var decks = await db.Decks.AsNoTracking().OrderByDescending(d => d.UpdatedAt)
-                .Select(d => new { d.Id, d.Title, d.Code, d.UpdatedAt, Slides = db.DeckSlides.Count(s => s.DeckId == d.Id) })
+                .Select(d => new { d.Id, d.Title, d.Code, d.UpdatedAt, d.Anonymous, Slides = db.DeckSlides.Count(s => s.DeckId == d.Id) })
                 .ToListAsync();
             return Results.Ok(decks);
         });
@@ -88,6 +88,7 @@ public static class DeckApi
             {
                 Id = DeckStore.NewId(), Code = await DeckStore.NewCode(db), CreatedAt = now, UpdatedAt = now,
                 Title = TextUtil.Clean(input.Title, 200) is { Length: > 0 } t ? t : "Yangi taqdimot",
+                Anonymous = input.Anonymous ?? false,
             };
             db.Decks.Add(deck);
             await db.SaveChangesAsync();
@@ -101,7 +102,7 @@ public static class DeckApi
             var slides = await db.DeckSlides.AsNoTracking().Where(s => s.DeckId == id).OrderBy(s => s.Pos).ThenBy(s => s.Id).ToListAsync();
             return Results.Ok(new
             {
-                deck.Id, deck.Title, deck.Code, JoinUrl = o.PublicUrl + "/j/" + deck.Code,
+                deck.Id, deck.Title, deck.Code, deck.Anonymous, JoinUrl = o.PublicUrl + "/j/" + deck.Code,
                 Slides = slides.Select(s => new RoomSlide(s.Id, s.Kind, SlideKinds.Parse(s.Data))),
             });
         });
@@ -111,6 +112,7 @@ public static class DeckApi
             var deck = await db.Decks.FirstOrDefaultAsync(d => d.Id == id);
             if (deck is null) return Results.NotFound();
             if (TextUtil.Clean(input.Title, 200) is { Length: > 0 } t) deck.Title = t;
+            if (input.Anonymous is { } anon) deck.Anonymous = anon;
             deck.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
             await hub.Clients.Group(id).SendAsync("changed");
@@ -349,7 +351,7 @@ public static class DeckApi
         {
             var id = state.Current;
             if (id is null || !await db.Decks.AnyAsync(d => d.Id == id))
-                id = await db.Decks.AsNoTracking().OrderByDescending(d => d.UpdatedAt).Select(d => d.Id).FirstOrDefaultAsync();
+                id = await db.Decks.AsNoTracking().Where(d => !d.Anonymous).OrderByDescending(d => d.UpdatedAt).Select(d => d.Id).FirstOrDefaultAsync();
             // live: boshqaruvchi «Ko'rsatish» da ochgan — telefonlar shu taqdimotga o'tadi.
             return Results.Ok(new { id, live = id is not null && id == state.Current });
         });

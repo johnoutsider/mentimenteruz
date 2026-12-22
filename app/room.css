@@ -257,13 +257,13 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 }
 @media (max-width: 720px) { .rm-show-bar { grid-template-columns: 1fr; justify-items: center; } .rm-bar-info, .rm-bar-acts { justify-self: center; } }/* «To'q ko'k» dizayn (NavyStage): so'rovnoma, viktorina, taqsimot. O'lchamlar cqw da. */
 .rs.rn { background: #111b42; color: #fff; }
-.rn-in { position: absolute; inset: 0; padding: 2.7cqw 3.6cqw 2.8cqw; display: flex; flex-direction: column; gap: 1.4cqw; font-family: var(--font-jakarta), system-ui, sans-serif; }
+.rn-in { position: absolute; inset: 0; padding: 2.7cqw 3.6cqw 5.2cqw; display: flex; flex-direction: column; gap: 1.4cqw; font-family: var(--font-jakarta), system-ui, sans-serif; }
 .rn-kicker { font-size: 1.75cqw; font-weight: 700; flex: none; }
 .rn-title { margin: 0; font-size: 2.55cqw; font-weight: 500; line-height: 1.25; max-width: 62cqw; flex: none; color: #fff; }
 .rn-title[data-bold] { font-weight: 800; font-size: 2.3cqw; max-width: none; }
 .rn-title em, .rn-hero-note em { font-style: normal; font-weight: 800; color: #6cb0f2; }
 .rn-hero-note em { color: #fff; }
-.rn-banner { flex: none; height: 17cqw; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2cqw; }
+.rn-banner { flex: none; height: 14.5cqw; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2cqw; }
 .rn-banner[data-n="1"] { grid-template-columns: 1fr; }
 .rn-banner div { border-radius: 1.5cqw; background: #1b2a5c; display: grid; place-items: center; font-size: 7.4cqw; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; line-height: 1; padding: 0 1cqw; text-align: center; }
 .rn-banner div:nth-child(2) { background: #6cb0f2; color: #111b42; }
@@ -283,12 +283,17 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 .rn-opt[data-wrong] { opacity: .45; }
 .rn-empty { flex: 1; display: grid; place-items: center; font-size: 1.8cqw; opacity: .6; }
 .rn-qr { flex: none; width: 25cqw; background: #1b2a5c; border-radius: 1.6cqw; padding: 1.6cqw 1.8cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8cqw; text-align: center; }
-.rn-qr[data-plain] { background: none; width: 22cqw; padding: 0; justify-content: flex-start; }
-.rn-qr-box { width: 17cqw; aspect-ratio: 1; background: #fff; border-radius: 1.5cqw; padding: 1.1cqw; box-sizing: border-box; }
+.rn-qr[data-plain] { background: none; width: 23.5cqw; padding: 0; justify-content: flex-start; }
+.rn-qr-box { width: 15.5cqw; aspect-ratio: 1; background: #fff; border-radius: 1.5cqw; padding: 1.1cqw; box-sizing: border-box; }
 .rn-qr-box img { display: block; width: 100%; height: 100%; }
 .rn-qr b { font-size: 1.55cqw; line-height: 1.3; margin-top: .4cqw; }
 .rn-qr small { font-size: 1.1cqw; opacity: .78; line-height: 1.3; }
-.rn-qr-meta { font-size: 1cqw; opacity: .55; line-height: 1.3; }
+.rn-qr-meta { font-size: 1cqw; opacity: .6; line-height: 1.3; }
+.rn-qr[data-plain] .rn-qr-box { width: 13.5cqw; }
+.rn-join { display: flex; flex-direction: column; align-items: center; gap: .5cqw; margin-top: .3cqw; max-width: 100%; }
+.rn-join-url { font-size: 1.25cqw; font-weight: 700; color: #fff; white-space: nowrap; }
+.rn-join-code { display: flex; align-items: baseline; gap: .8cqw; background: #6cb0f2; color: #111b42; border-radius: .9cqw; padding: .25cqw 1.3cqw .35cqw; font-size: 2.5cqw; font-weight: 800; letter-spacing: .06em; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rn-join-code small { font-size: .5em; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
 .rn-hero { flex: none; display: flex; align-items: center; gap: 2.4cqw; }
 .rn-hero-big { font-size: 8.4cqw; font-weight: 800; color: #6cb0f2; line-height: 1; white-space: nowrap; }
 .rn-hero-note { display: flex; flex-direction: column; font-size: 1.55cqw; line-height: 1.4; }
@@ -305,4 +310,13 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 .rn-others b { color: #6cb0f2; }
 .rn-others span { background: #1b2a5c; border-radius: 2cqw; padding: .2cqw .9cqw; max-width: 30cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rn-others em { font-style: normal; font-weight: 800; color: #6cb0f2; margin-left: .3cqw; }
-.rp-kicker { font-size: .85em; font-weight: 700; color: #5b6678; margin: 0 var(--rp-pad, 0) -.3em; padding-top: .9em; }
+.rp-kicker { font-size: .85em; font-weight: 700; color: #5b6678; margin: 0 var(--rp-pad, 0) -.3em; padding-top: .9em; }/* Anonim so'rovnoma: havola slaydi va telefonda mustaqil o'tish. */
+.rs-linkqr { display: flex; flex-direction: column; align-items: center; gap: .8cqw; text-align: center; min-height: 0; }
+.rs-linkqr img { width: 26cqw; height: 26cqw; max-height: none; border-radius: 1.4cqw; background: #fff; padding: 1cqw; box-sizing: border-box; box-shadow: 0 .4cqw 2cqw rgba(13, 45, 107, .15); }
+.rs-linkqr b { font-size: 2cqw; color: #0d2d6b; }
+.rs-linkqr span { font-size: 1.5cqw; color: #5b6678; letter-spacing: .08em; }
+.rp-anon { background: #e8f4ec; color: #1d6b3a; border-radius: .7em; padding: .6em .9em; font-size: .88em; font-weight: 600; margin: .8em 0 .2em; }
+.rp-steps { margin-top: 1.4em; justify-content: space-between; }
+.rp-done { padding: 1.5em 0; }
+.rp-link { display: block; text-align: center; margin-top: 1em; }
+.rm-anon { display: inline-flex; align-items: center; gap: .4em; font-size: .9em; color: #cfe0ff; cursor: pointer; white-space: nowrap; }
