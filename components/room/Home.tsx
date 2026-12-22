@@ -19,7 +19,7 @@ export function Home() {
         if (stopped) return;
         setFailed(false);
         if (d.id) setId(d.id);
-        else if (first) window.location.replace("/d");
+        else if (first) window.location.replace("/admin");
       } catch {
         if (!stopped && first) setFailed(true);
       }

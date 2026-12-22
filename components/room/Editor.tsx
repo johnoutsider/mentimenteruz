@@ -174,7 +174,7 @@ export function Editor({ id }: { id: string }) {
   if (needKey) {
     return (
       <div className="rm-page">
-        <div className="rm-top"><a href="/d">← Taqdimotlar</a></div>
+        <div className="rm-top"><a href="/admin">← Taqdimotlar</a></div>
         <KeyGate error={error} onDone={() => void load()} />
       </div>
     );
@@ -182,7 +182,7 @@ export function Editor({ id }: { id: string }) {
   if (!deck) {
     return (
       <div className="rm-page">
-        <div className="rm-top"><a href="/d">← Taqdimotlar</a></div>
+        <div className="rm-top"><a href="/admin">← Taqdimotlar</a></div>
         <div className="rm-wrap">{error ? <div className="rm-err">{error}</div> : <div className="rm-note">Yuklanmoqda…</div>}</div>
       </div>
     );
@@ -193,7 +193,7 @@ export function Editor({ id }: { id: string }) {
   return (
     <div className="rm-page">
       <div className="rm-top">
-        <a href="/d">← Taqdimotlar</a>
+        <a href="/admin">← Taqdimotlar</a>
         <input className="rm-input" style={{ maxWidth: 420, fontWeight: 700 }} value={deck.title} maxLength={200} onChange={(e) => rename(e.target.value)} aria-label="Taqdimot nomi" />
         <span className="rm-note" style={{ color: "#cfe0ff" }}>{saved ? "Saqlangan" : "Saqlanmoqda…"}</span>
         <span className="rm-grow" />

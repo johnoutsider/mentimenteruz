@@ -49,7 +49,7 @@ export function Show({ id }: { id: string }) {
   if (room.status === "missing") {
     return (
       <div className="rm-show">
-        <div className="rm-show-msg">{room.error ?? "Taqdimot topilmadi."}<br /><a href="/d">Taqdimotlar ro&apos;yxati</a></div>
+        <div className="rm-show-msg">{room.error ?? "Taqdimot topilmadi."}<br /><a href="/admin">Taqdimotlar ro&apos;yxati</a></div>
       </div>
     );
   }
@@ -119,7 +119,7 @@ export function Show({ id }: { id: string }) {
               </button>
             ) : null}
             <button className="rm-btn rm-btn-sm" type="button" onClick={() => void toggleFull()}>To&apos;liq ekran (F)</button>
-            <a className="rm-btn rm-btn-sm" href={`/d/${snap.deckId}`}>Tahrirlash</a>
+            <a className="rm-btn rm-btn-sm" href={`/admin/${snap.deckId}`}>Tahrirlash</a>
             <span>· {snap.participants} ishtirokchi · kod {snap.code}</span>
           </>
         ) : (

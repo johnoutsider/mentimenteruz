@@ -70,8 +70,8 @@ ENAEE taqdimotidan tashqari istalgancha alohida taqdimot yig'ish mumkin — ular
 
 | Manzil | Nima |
 |---|---|
-| `/d` | Taqdimotlar ro'yxati: yaratish, o'chirish (ma'ruzachi kaliti bilan kiriladi) |
-| `/d/<id>` | Muharrir: slayd qo'shish, tartiblash, mazmunini yozish; o'zgarishlar o'zi saqlanadi |
+| `/admin` | Taqdimotlar ro'yxati: yaratish, o'chirish (ma'ruzachi kaliti bilan kiriladi) |
+| `/admin/<id>` | Muharrir: slayd qo'shish, tartiblash, mazmunini yozish; o'zgarishlar o'zi saqlanadi |
 | `/p/<id>` | Katta ekran. Kalit bilan ochilsa boshqaradi (→ ← Space, sichqoncha, F — to'liq ekran), kalitsiz ochilsa ma'ruzachiga ergashadi |
 | `/j/<kod>` | Telefon sahifasi (6 xonali kod; QR interaktiv slaydlarda chiqadi). Kodni qo'lda kiritish: `/join` |
 

@@ -3,6 +3,13 @@ const nextConfig = {
   output: "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
+  // Eski manzillar: /d -> /admin.
+  async redirects() {
+    return [
+      { source: "/d", destination: "/admin", permanent: false },
+      { source: "/d/:id", destination: "/admin/:id", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

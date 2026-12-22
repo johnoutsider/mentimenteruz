@@ -81,7 +81,7 @@ export function Dashboard() {
     setBusy(true);
     try {
       const d = await api<{ id: string }>("", { method: "POST", body: { title: "Yangi taqdimot" } });
-      window.location.href = `/d/${d.id}`;
+      window.location.href = `/admin/${d.id}`;
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -102,7 +102,7 @@ export function Dashboard() {
       if (ids.length === 0) throw new Error("Fayldan slayd olinmadi.");
       setProgress("Slaydlar qo'shilmoqda…");
       await api(`/${id}/slides`, { method: "POST", body: { slides: ids.map((image) => ({ kind: "image", data: { image } })) } });
-      window.location.href = `/d/${id}`;
+      window.location.href = `/admin/${id}`;
     } catch (e) {
       // Yarim yuklangan bo'sh taqdimot qolib ketmasin.
       if (id) await api(`/${id}`, { method: "DELETE" }).catch(() => {});
@@ -154,12 +154,12 @@ export function Dashboard() {
             {decks?.map((d) => (
               <div className="rm-card rm-deck" key={d.id}>
                 <div style={{ flex: 1, minWidth: 220 }}>
-                  <a className="rm-deck-title" href={`/d/${d.id}`}>{d.title}</a>
+                  <a className="rm-deck-title" href={`/admin/${d.id}`}>{d.title}</a>
                   <div className="rm-deck-meta">
                     {d.slides} ta slayd · kod <span className="rm-code">{d.code}</span> · {new Date(d.updatedAt).toLocaleString("uz-UZ", { dateStyle: "short", timeStyle: "short" })}
                   </div>
                 </div>
-                <a className="rm-btn" href={`/d/${d.id}`}>Tahrirlash</a>
+                <a className="rm-btn" href={`/admin/${d.id}`}>Tahrirlash</a>
                 <a className="rm-btn rm-btn-main" href={`/p/${d.id}`} target="_blank" rel="noreferrer">Ko&apos;rsatish</a>
                 <button className="rm-btn rm-btn-danger" type="button" onClick={() => void remove(d)}>O&apos;chirish</button>
               </div>
