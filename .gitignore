@@ -1,0 +1,33 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Maxfiy sozlamalar (parol, kalit) — faqat serverda va kompyuterda turadi
+.env
+.env.*
+!.env.example
+
+# Shaxsiy va ishchi fayllar
+natijalar/
+manba/
+*.pptx
+*.xlsx
+*.xls
+*.csv
+*.tgz
+
+# .NET
+bin/
+obj/
+
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+
+# Yig'ish paytida node_modules dan ko'chiriladi (npm run copy-pdf-worker)
+public/pdf.worker.min.mjs
+
+# Serverda: oxirgi o'rnatilgan versiya belgisi
+.deployed

@@ -1,0 +1,12 @@
+node_modules
+.next
+npm-debug.log
+manba
+tools
+README.md
+docker-compose.yml
+Dockerfile
+backend
+deploy
+.env
+.env.example
