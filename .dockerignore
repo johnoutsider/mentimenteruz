@@ -10,3 +10,10 @@ backend
 deploy
 .env
 .env.example
+
+.git
+.gitignore
+.gitattributes
+natijalar
+*.pptx
+*.xlsx
