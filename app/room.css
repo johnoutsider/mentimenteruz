@@ -64,6 +64,9 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 .rs-split[data-cols="1"] .rs-split-label { font-size: 1.8cqw; }
 .rs-split-val { font-size: 2cqw; color: #0d2d6b; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rs-split-fill { position: absolute; left: 0; bottom: 0; height: .5cqw; border-radius: 0 .5cqw 0 0; transition: width .4s ease; }
+.rs-split-others { flex: none; margin-top: 1cqw; display: flex; flex-wrap: wrap; gap: .5cqw .7cqw; align-items: center; max-height: 6.4cqw; overflow: hidden; font-size: 1.25cqw; }
+.rs-split-others b { color: #0d2d6b; }
+.rs-split-others span { background: #fff; border: .1cqw solid #dfe5f0; border-radius: 2cqw; padding: .25cqw .9cqw; color: #1b2433; max-width: 30cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rs-row { flex: 1; min-height: 0; display: flex; gap: 3cqw; align-items: stretch; }
 .rs-row > .rs-main { min-width: 0; }
 .rs[data-hidden] .rs-split-val { color: #a3adbd; }
@@ -228,4 +231,4 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
   .rm-show[data-presenter] .rm-show-stage { width: min(100vw, calc((100dvh - 150px) * 16 / 9)); flex: none; }
   .rm-show[data-presenter] .rm-show-bar { position: static; opacity: 1; flex: 1; align-content: center; width: 100%; padding: 12px; gap: 10px; background: #0b1220; font-size: 16px; }
   .rm-show[data-presenter] .rm-show-bar .rm-btn { padding: 14px 18px; font-size: 16px; border-radius: 12px; }
-}
+}.rp-split-note { display: block; width: 100%; margin-top: .45em; font-size: .95em; font-weight: 500; padding: .5em .65em; }

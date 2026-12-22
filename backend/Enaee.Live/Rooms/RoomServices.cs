@@ -34,6 +34,13 @@ public static partial class SlideKinds
     public const int SplitMaxOptions = 12;
 
     public static readonly HashSet<string> All = [Image, Text, Poll, Quiz, Scale, WordCloud, Qa, Open, Split];
+
+    /// <summary>Taqsimotdagi «Boshqa» yo'nalishi (nomi shu so'z bilan boshlanadi): ishtirokchi nimani nazarda tutganini yozadi. Yo'q bo'lsa -1.</summary>
+    public static int OtherIndex(string[]? options) =>
+        Array.FindIndex(options ?? [], o => OtherName().IsMatch(o.TrimStart()));
+
+    [GeneratedRegex(@"^(bo[sş]h?qa|бошқа|другое|other)(\W|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OtherName();
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static bool IsInteractive(string kind) => kind is Poll or Quiz or Scale or WordCloud or Qa or Open or Split;
@@ -109,7 +116,7 @@ public static partial class TextUtil
 }
 
 /// <summary>Taqsimot natijasi: har variantning o'rtacha ulushi (foiz) va javob bergan ishtirokchilar soni.</summary>
-public sealed record SplitResult(double[] Shares, int Total);
+public sealed record SplitResult(double[] Shares, int Total, string[] Others);
 
 public static class RoomResults
 {
@@ -125,7 +132,9 @@ public static class RoomResults
         var sums = new double[n];
         foreach (var r in rows)
             if (int.TryParse(r.Text, out var i) && i >= 0 && i < n) sums[i] += r.Value ?? 0;
-        return new SplitResult(sums.Select(s => total == 0 ? 0 : Math.Round(s / total, 1)).ToArray(), total);
+        var others = await db.Questions.AsNoTracking().Where(q => q.InteractionId == id && !q.Hidden)
+            .OrderByDescending(q => q.Id).Select(q => q.Text).Take(40).ToArrayAsync(ct);
+        return new SplitResult(sums.Select(s => total == 0 ? 0 : Math.Round(s / total, 1)).ToArray(), total, others);
     }
 }
 

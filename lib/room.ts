@@ -29,8 +29,14 @@ export type Result = {
   questions?: QaItem[];
   /** Taqsimot: har variantning o'rtacha ulushi (foiz). */
   shares?: number[];
+  /** Taqsimot: «Boshqa» ni tanlaganlar yozgan izohlar. */
+  others?: string[];
 };
-export type Mine = { value?: number | null; words?: string[] | null; upvoted?: number[] | null; asked?: number; shares?: number[] | null };
+
+/** Taqsimotdagi «Boshqa» yo'nalishi (server bilan bir xil qoida). Yo'q bo'lsa -1. */
+export const otherIndex = (options: string[] | null | undefined) =>
+  (options ?? []).findIndex((o) => /^(bo[sş]h?qa|бошқа|другое|other)([^\p{L}\p{N}_]|$)/iu.test(o.trimStart()));
+export type Mine = { value?: number | null; words?: string[] | null; upvoted?: number[] | null; asked?: number; shares?: number[] | null; text?: string | null };
 
 export type Snapshot = {
   deckId: string;
@@ -150,7 +156,7 @@ export type Room = {
   setView: (hideQr: boolean, hideResults: boolean) => void;
   vote: (slideId: number, value: number) => Promise<void>;
   words: (slideId: number, words: string[]) => Promise<void>;
-  split: (slideId: number, shares: number[]) => Promise<void>;
+  split: (slideId: number, shares: number[], other: string) => Promise<void>;
   setName: (name: string) => Promise<void>;
   ask: (slideId: number, text: string) => Promise<void>;
   upvote: (questionId: number, slideId: number) => Promise<void>;
@@ -307,9 +313,9 @@ export function useRoom(room: string, wantPresenter: boolean, announce = false):
         } catch {}
         setSnap((s) => (s ? { ...s, name: saved } : s));
       },
-      split: async (slideId, shares) => {
-        await call("Split", slideId, shares);
-        setMine(slideId, (m) => ({ ...m, shares }));
+      split: async (slideId, shares, other) => {
+        await call("Split", slideId, shares, other);
+        setMine(slideId, (m) => ({ ...m, shares, text: other }));
       },
       words: async (slideId, words) => {
         const own = (await call("Words", slideId, words)) as string[];

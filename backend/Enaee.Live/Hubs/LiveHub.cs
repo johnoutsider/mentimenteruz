@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Enaee.Live.Hubs;
 
 /// <summary>Ishtirokchining o'z javoblari (sahifa yangilansa tiklanadi).</summary>
-public sealed record Mine(int? Value = null, string[]? Words = null, long[]? Upvoted = null, int Asked = 0, int[]? Shares = null);
+public sealed record Mine(int? Value = null, string[]? Words = null, long[]? Upvoted = null, int Asked = 0, int[]? Shares = null, string? Text = null);
 
 public sealed record Snapshot(
     string? ActiveId,

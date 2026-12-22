@@ -2,7 +2,7 @@
 
 import "@/app/room.css";
 import { useEffect, useState } from "react";
-import { errorText, useRoom } from "@/lib/room";
+import { errorText, otherIndex, useRoom } from "@/lib/room";
 import type { Room, RoomSlide } from "@/lib/room";
 import { SlideStage } from "./SlideStage";
 
@@ -195,7 +195,7 @@ function Answer({ room, slide }: { room: Room; slide: RoomSlide }) {
   }
 
   if (slide.kind === "split") {
-    return <SplitAnswer room={room} slide={slide} head={head} saved={mine.shares ?? null} />;
+    return <SplitAnswer room={room} slide={slide} head={head} saved={mine.shares ?? null} savedText={mine.text ?? ""} />;
   }
 
   if (slide.kind === "wordcloud") {
@@ -258,8 +258,10 @@ function Answer({ room, slide }: { room: Room; slide: RoomSlide }) {
 }
 
 /** Taqsimot: 100% ni yo'nalishlarga bo'lish. Jami aniq 100 bo'lgandagina yuboriladi. */
-function SplitAnswer({ room, slide, head, saved }: { room: Room; slide: RoomSlide; head: React.ReactNode; saved: number[] | null }) {
+function SplitAnswer({ room, slide, head, saved, savedText }: { room: Room; slide: RoomSlide; head: React.ReactNode; saved: number[] | null; savedText: string }) {
   const options = slide.data.options ?? [];
+  const oi = otherIndex(options);
+  const [note, setNote] = useState(savedText);
   const [vals, setVals] = useState<number[]>(() => options.map((_, i) => saved?.[i] ?? 0));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -281,7 +283,7 @@ function SplitAnswer({ room, slide, head, saved }: { room: Room; slide: RoomSlid
     setBusy(true);
     setErr(null);
     try {
-      await room.split(slide.id, vals);
+      await room.split(slide.id, vals, oi >= 0 && vals[oi] > 0 ? note.trim() : "");
       setSent(true);
     } catch (e) {
       setErr(errorText(e));
@@ -302,7 +304,13 @@ function SplitAnswer({ room, slide, head, saved }: { room: Room; slide: RoomSlid
         {options.map((o, i) =>
           o.trim() ? (
             <div className="rp-split-row" key={i} data-on={vals[i] > 0 ? "" : undefined}>
-              <span className="rp-split-label">{o}</span>
+              <span className="rp-split-label">
+                {o}
+                {i === oi && vals[i] > 0 ? (
+                  <input className="rm-input rp-split-note" value={note} maxLength={200} placeholder="Nimaga? Shu yerga yozing"
+                    onChange={(e) => { setNote(e.target.value); setSent(false); }} aria-label="Boshqa: nimaga ajratasiz" />
+                ) : null}
+              </span>
               <div className="rp-split-ctl">
                 <button type="button" aria-label="5% kamaytirish" disabled={busy || vals[i] <= 0} onClick={() => set(i, vals[i] - 5)}>−</button>
                 <label>

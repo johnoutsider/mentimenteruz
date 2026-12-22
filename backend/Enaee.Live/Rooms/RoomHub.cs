@@ -176,7 +176,7 @@ public sealed class RoomHub(
     }
 
     /// <summary>Taqsimot: har variantga foiz (butun son), jami aniq 100. Qayta yuborilsa, avvalgisi almashtiriladi.</summary>
-    public async Task Split(long slideId, int[] shares)
+    public async Task Split(long slideId, int[] shares, string? other)
     {
         var pid = Pid();
         var (slide, data) = await Slide(slideId, SlideKinds.Split);
@@ -191,6 +191,12 @@ public sealed class RoomHub(
         for (var i = 0; i < n; i++)
             if (shares[i] > 0)
                 db.Responses.Add(new Response { InteractionId = id, ParticipantId = pid, Value = shares[i], Text = i.ToString(), CreatedAt = now });
+        // «Boshqa» ga ulush berilgan bo'lsa, ishtirokchi yozgan izoh saqlanadi (avvalgisi almashtiriladi).
+        await db.Questions.Where(q => q.InteractionId == id && q.ParticipantId == pid).ExecuteDeleteAsync();
+        var oi = SlideKinds.OtherIndex(data.Options);
+        var note = TextUtil.Clean(other, 200).Replace('\n', ' ');
+        if (oi >= 0 && shares[oi] > 0 && note.Length >= 2)
+            db.Questions.Add(new Question { InteractionId = id, ParticipantId = pid, Text = note, CreatedAt = now });
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         broadcaster.MarkResults(slide.Id);
@@ -276,7 +282,8 @@ public sealed class RoomHub(
                 var shares = new int[d.Options?.Length ?? 0];
                 foreach (var r in own)
                     if (int.TryParse(r.Text, out var i) && i >= 0 && i < shares.Length) shares[i] = r.Value ?? 0;
-                mine[s.Id] = new Mine(Shares: shares);
+                var note = await db.Questions.Where(q => q.InteractionId == def.Id && q.ParticipantId == p).Select(q => q.Text).FirstOrDefaultAsync();
+                mine[s.Id] = new Mine(Shares: shares, Text: note);
                 continue;
             }
             if (def.Type == InteractionDef.Qa)

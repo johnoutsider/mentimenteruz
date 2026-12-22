@@ -106,9 +106,13 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
     const shares = result?.shares ?? [];
     answers = result?.total ?? 0;
     const list = (d.options ?? []).map((o, i) => ({ o, i })).filter((x) => x.o.trim());
+    // Javoblar ochilganda eng ko'p ulush olgan yo'nalish birinchi turadi.
+    if (answers > 0) list.sort((a, b) => (shares[b.i] ?? 0) - (shares[a.i] ?? 0) || a.i - b.i);
+    const others = (result?.others ?? []).filter((t) => t.trim());
     const max = Math.max(1, ...shares);
     const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ","));
     content = list.length ? (
+      <>
       <div className="rs-split" data-cols={list.length > 5 ? "2" : "1"} style={{ gridTemplateRows: `repeat(${list.length > 5 ? Math.ceil(list.length / 2) : list.length}, minmax(0, 1fr))` }}>
         {list.map(({ o, i }, n) => {
           const v = shares[i] ?? 0;
@@ -122,6 +126,13 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
           );
         })}
       </div>
+      {others.length ? (
+        <div className="rs-split-others">
+          <b>«Boshqa» deganlar:</b>
+          {others.map((t, k) => <span key={k}>{t}</span>)}
+        </div>
+      ) : null}
+      </>
     ) : (
       <div className="rs-empty">Yo&apos;nalishlar kiritilmagan</div>
     );

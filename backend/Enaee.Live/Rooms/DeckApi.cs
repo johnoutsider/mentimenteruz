@@ -301,6 +301,11 @@ public static class DeckApi
                 var d = SlideKinds.Parse(s.Data);
                 var iid = SlideKinds.InteractionId(s.Id);
                 var head = $"{i + 1}\t{Cell(d.Title)}\t{Cell(names[s.Kind])}";
+                if (s.Kind == SlideKinds.Split)
+                {
+                    var notes = await db.Questions.AsNoTracking().Where(q => q.InteractionId == iid && !q.Hidden).OrderBy(q => q.CreatedAt).ToListAsync();
+                    foreach (var r in notes) sb.Append($"{head}\t{Who(r.ParticipantId)}\t{Cell(people.GetValueOrDefault(r.ParticipantId))}\t{Cell("Boshqa (izoh): " + r.Text)}\t\t\t{When(r.CreatedAt)}\n");
+                }
                 if (s.Kind is SlideKinds.Qa or SlideKinds.Open)
                 {
                     var rows = await db.Questions.AsNoTracking().Where(q => q.InteractionId == iid && !q.Hidden)
