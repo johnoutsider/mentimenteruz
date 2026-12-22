@@ -166,8 +166,14 @@ public sealed class RoomState
 
     public void SetView(string deck, bool hideQr, bool hideResults) => _view[deck] = (hideQr, hideResults);
 
+    /// <summary>Hozir ko'rsatilayotgan taqdimot (oxirgi marta boshqaruvchi ochgan). Bosh sahifa shuni ko'rsatadi.</summary>
+    public string? Current { get; private set; }
+
+    public void Touch(string deck) => Current = deck;
+
     public void Forget(string deck)
     {
+        if (Current == deck) Current = null;
         _pos.TryRemove(deck, out _);
         _view.TryRemove(deck, out _);
     }

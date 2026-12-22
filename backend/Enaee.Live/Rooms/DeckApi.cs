@@ -329,6 +329,15 @@ public static class DeckApi
 
         // ---------- Kalitsiz (tomoshabinlar uchun) ----------
 
+        // Bosh sahifa: hozir ko'rsatilayotgan taqdimot (bo'lmasa — oxirgi tahrirlangani).
+        app.MapGet("/api/current", async (LiveDb db, RoomState state) =>
+        {
+            var id = state.Current;
+            if (id is null || !await db.Decks.AnyAsync(d => d.Id == id))
+                id = await db.Decks.AsNoTracking().OrderByDescending(d => d.UpdatedAt).Select(d => d.Id).FirstOrDefaultAsync();
+            return Results.Ok(new { id });
+        });
+
         app.MapGet("/api/deck-image/{imageId:guid}", async (Guid imageId, HttpResponse res, LiveDb db) =>
         {
             var img = await db.DeckImages.AsNoTracking().FirstOrDefaultAsync(i => i.Id == imageId);

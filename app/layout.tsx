@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
-import { title } from "@/slides/config";
 import "./globals.css";
 
 // Shriftlar loyiha ichida — sayt internetsiz ham bir xil ko'rinadi.
@@ -21,8 +20,8 @@ const icons = localFont({
 });
 
 export const metadata: Metadata = {
-  title,
-  description: "ENAEE Bosh Assambleyasi, Istanbul, 26–27 noyabr 2026: safar maqsadi va NQAAE a'zolik arizasi",
+  title: "Taqdimot",
+  description: "Interaktiv taqdimotlar",
   icons: { icon: "data:," },
 };
 

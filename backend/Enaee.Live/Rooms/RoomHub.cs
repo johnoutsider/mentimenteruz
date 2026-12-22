@@ -77,6 +77,7 @@ public sealed class RoomHub(
         var deck = await FindDeck(deckId);
         Context.Items[DeckKey] = deck.Id;
         Context.Items[PresenterKey] = true;
+        state.Touch(deck.Id);
         await Groups.AddToGroupAsync(Context.ConnectionId, deck.Id);
         return await SnapshotAsync(deck, null, presenter: true);
     }
@@ -103,6 +104,7 @@ public sealed class RoomHub(
         RequirePresenter();
         if (pos is < 0 or > 2000) throw new HubException("Noto'g'ri slayd raqami.");
         var deck = DeckId();
+        state.Touch(deck);
         return state.SetPos(deck, pos) ? Clients.OthersInGroup(deck).SendAsync("pos", pos) : Task.CompletedTask;
     }
 

@@ -1,8 +1,7 @@
-import { Deck } from "@/components/Deck";
+import { Home } from "@/components/room/Home";
 
-// Sahifa brauzerda keshlanmasin: taqdimot yangilangach eski nusxa ko'rinib qolmaydi.
 export const dynamic = "force-dynamic";
 
 export default function Page() {
-  return <Deck />;
+  return <Home />;
 }
