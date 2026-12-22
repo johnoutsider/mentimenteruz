@@ -6,8 +6,8 @@ import { imageUrl, isInteractive, useRoom } from "@/lib/room";
 import { SlideStage } from "./SlideStage";
 
 /** Katta ekran: kalit bilan ochilsa ma'ruzachi (slaydni boshqaradi), kalitsiz — ma'ruzachiga ergashadi. */
-export function Show({ id }: { id: string }) {
-  const room = useRoom(id, true);
+export function Show({ id, announce = false }: { id: string; announce?: boolean }) {
+  const room = useRoom(id, true, announce);
   const { snap, presenter } = room;
   const [note, setNote] = useState<string | null>(null);
   // Ko'rinish sozlamalari serverda: planshet va proyektor ekrani bir xil ko'rsatadi.

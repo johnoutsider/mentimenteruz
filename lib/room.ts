@@ -160,7 +160,7 @@ export type Room = {
 };
 
 /** Jonli xonaga ulanadi. wantPresenter: kalit bo'lsa ma'ruzachi sifatida, bo'lmasa tomoshabin sifatida. */
-export function useRoom(room: string, wantPresenter: boolean): Room {
+export function useRoom(room: string, wantPresenter: boolean, announce = false): Room {
   const [status, setStatus] = useState<RoomStatus>("connecting");
   const [error, setError] = useState<string | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -185,6 +185,8 @@ export function useRoom(room: string, wantPresenter: boolean): Room {
       if (key) {
         try {
           s = await conn.invoke<Snapshot>("JoinPresenter", room, key);
+          // Faqat «Ko'rsatish» sahifasi taqdimotni joriy qiladi (bosh sahifa — yo'q).
+          if (announce) conn.invoke("Present").catch(() => {});
         } catch (e) {
           if (!/kaliti/.test(String(e))) throw e;
         }
