@@ -2,7 +2,7 @@
 
 import "@/app/room.css";
 import { useEffect, useState } from "react";
-import { errorText, otherIndex, useRoom } from "@/lib/room";
+import { errorText, otherIndex, plainTitle, useRoom } from "@/lib/room";
 import type { Room, RoomSlide } from "@/lib/room";
 import { SlideStage } from "./SlideStage";
 
@@ -143,7 +143,8 @@ function Answer({ room, slide }: { room: Room; slide: RoomSlide }) {
 
   const head = (
     <>
-      <div className="rp-q">{d.title || "Savol"}</div>
+      {d.kicker ? <div className="rp-kicker">{d.kicker}{d.banner?.length ? `: ${d.banner.join(" / ")}` : ""}</div> : null}
+      <div className="rp-q">{plainTitle(d.title) || "Savol"}</div>
       {err ? <div className="rm-err">{err}</div> : null}
     </>
   );

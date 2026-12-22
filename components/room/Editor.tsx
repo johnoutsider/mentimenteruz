@@ -290,6 +290,42 @@ export function Editor({ id }: { id: string }) {
                   </>
                 )}
 
+                {slide.kind === "poll" || slide.kind === "quiz" || slide.kind === "split" ? (
+                  <>
+                    <label className="rm-label" htmlFor="rm-theme">Dizayn</label>
+                    <select id="rm-theme" className="rm-input" style={{ maxWidth: 340 }} value={d.theme ?? ""} onChange={(e) => change({ theme: e.target.value || null })}>
+                      <option value="">Oddiy (och fon, ustunlar)</option>
+                      <option value="navy">To&apos;q ko&apos;k (kartochkalar)</option>
+                    </select>
+                    {d.theme === "navy" ? (
+                      <>
+                        <div className="rm-note">Savoldagi *yulduzchalar* orasidagi so&apos;zlar rang bilan ajratiladi.</div>
+                        {slide.kind !== "split" ? (
+                          <>
+                            <label className="rm-label" htmlFor="rm-kicker">Yuqoridagi kichik yozuv</label>
+                            <input id="rm-kicker" className="rm-input" value={d.kicker ?? ""} maxLength={120} onChange={(e) => change({ kicker: e.target.value })} />
+                          </>
+                        ) : null}
+                        <label className="rm-label">{slide.kind === "split" ? "Katta yozuv (masalan: 5 mln)" : "Katta yozuvlar (ixtiyoriy, masalan: RANKING va RATING)"}</label>
+                        <div className="rm-row">
+                          <input className="rm-input" style={{ flex: 1, minWidth: 140 }} value={d.banner?.[0] ?? ""} maxLength={40} aria-label="1-katta yozuv"
+                            onChange={(e) => change({ banner: slide.kind === "split" ? [e.target.value] : [e.target.value, d.banner?.[1] ?? ""] })} />
+                          {slide.kind !== "split" ? (
+                            <input className="rm-input" style={{ flex: 1, minWidth: 140 }} value={d.banner?.[1] ?? ""} maxLength={40} aria-label="2-katta yozuv"
+                              onChange={(e) => change({ banner: [d.banner?.[0] ?? "", e.target.value] })} />
+                          ) : null}
+                        </div>
+                        {slide.kind === "split" ? (
+                          <>
+                            <label className="rm-label" htmlFor="rm-hero">Katta yozuv yonidagi izoh (birinchi satr qalin chiqadi)</label>
+                            <textarea id="rm-hero" className="rm-area" style={{ minHeight: 84 }} value={d.body ?? ""} maxLength={400} onChange={(e) => change({ body: e.target.value })} />
+                          </>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+
                 {slide.kind === "text" ? (
                   <>
                     <label className="rm-label" htmlFor="rm-body">Matn</label>
@@ -320,6 +356,7 @@ export function Editor({ id }: { id: string }) {
                         <button className="rm-btn rm-btn-sm" type="button" title="Variantni o'chirish" disabled={options.length <= 2}
                           onClick={() => change({
                             options: options.filter((_, j) => j !== i),
+                            icons: d.icons ? d.icons.filter((_, j) => j !== i) : d.icons,
                             correct: d.correct == null ? d.correct : d.correct === i ? 0 : d.correct > i ? d.correct - 1 : d.correct,
                           })}>✕</button>
                       </div>

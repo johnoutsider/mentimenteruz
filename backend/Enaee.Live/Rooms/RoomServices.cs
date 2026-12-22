@@ -17,7 +17,12 @@ public sealed record SlideData(
     string[]? Options = null,
     int? Correct = null,
     string[]? Labels = null,
-    int? MaxWords = null);
+    int? MaxWords = null,
+    // «To'q ko'k» dizayn (so'rovnoma, viktorina, taqsimot): yuqori yozuv, katta yozuv(lar), variant ikonkalari.
+    string? Theme = null,
+    string? Kicker = null,
+    string[]? Banner = null,
+    string[]? Icons = null);
 
 public static partial class SlideKinds
 {
@@ -41,6 +46,10 @@ public static partial class SlideKinds
 
     [GeneratedRegex(@"^(bo[sş]h?qa|бошқа|другое|other)(\W|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OtherName();
+
+    /// <summary>Ikonka nomi: public/room-icons ichidagi «yo'nalish/nom».</summary>
+    [GeneratedRegex(@"^[a-z0-9-]{1,40}/[a-z0-9-]{1,40}$")]
+    private static partial Regex IconName();
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static bool IsInteractive(string kind) => kind is Poll or Quiz or Scale or WordCloud or Qa or Open or Split;
@@ -62,9 +71,19 @@ public static partial class SlideKinds
         int? correct = kind == Quiz && d.Correct is { } c && options is not null && c >= 0 && c < options.Length ? c : null;
         var labels = kind == Scale ? (d.Labels ?? []).Take(2).Select(l => TextUtil.Clean(l, 60)).ToArray() : null;
         var image = Guid.TryParse(d.Image, out var g) ? g.ToString() : null;
+        var navy = kind is Poll or Quiz or Split && d.Theme == "navy";
+        var banner = navy ? (d.Banner ?? []).Take(2).Select(b => TextUtil.Clean(b, 40).Replace('\n', ' ')).ToArray() : null;
+        while (banner is { Length: > 0 } && banner[^1].Length == 0) banner = banner[..^1];
+        var icons = navy && options is not null
+            ? Enumerable.Range(0, options.Length).Select(i => d.Icons is { } ic && i < ic.Length && IconName().IsMatch(ic[i] ?? "") ? ic[i] : "").ToArray()
+            : null;
         return new SlideData(
             Title: TextUtil.Clean(d.Title, 300),
-            Body: kind == Text ? TextUtil.Clean(d.Body, 4000) : null,
+            Body: kind == Text ? TextUtil.Clean(d.Body, 4000) : kind == Split && navy ? TextUtil.Clean(d.Body, 400) : null,
+            Theme: navy ? "navy" : null,
+            Kicker: navy ? TextUtil.Clean(d.Kicker, 120).Replace('\n', ' ') : null,
+            Banner: banner is { Length: > 0 } ? banner : null,
+            Icons: icons,
             Image: kind is Image or Text ? image : null,
             Options: options,
             Correct: correct,

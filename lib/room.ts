@@ -15,7 +15,15 @@ export type SlideData = {
   correct?: number | null;
   labels?: string[] | null;
   maxWords?: number | null;
+  /** «To'q ko'k» dizayn maydonlari (so'rovnoma, viktorina, taqsimot). */
+  theme?: string | null;
+  kicker?: string | null;
+  banner?: string[] | null;
+  icons?: string[] | null;
 };
+
+/** Sarlavhadagi ajratish belgilarini (*) olib tashlaydi — oddiy ko'rinish va telefon uchun. */
+export const plainTitle = (t?: string | null) => (t ?? "").replace(/\*/g, "");
 
 export type RoomSlide = { id: number; kind: Kind; data: SlideData };
 

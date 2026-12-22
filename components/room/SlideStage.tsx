@@ -2,8 +2,9 @@
 
 import "@/app/room.css";
 import type { ReactNode } from "react";
-import { imageUrl, isInteractive } from "@/lib/room";
+import { imageUrl, isInteractive, plainTitle } from "@/lib/room";
 import type { Result, RoomSlide } from "@/lib/room";
+import { NavyStage } from "./NavyStage";
 
 const COLORS = ["#0d2d6b", "#3d5fb0", "#1a8a80", "#2d9a4a", "#e28029", "#8a4fb5", "#c0392b", "#5b6678"];
 
@@ -57,7 +58,10 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
   }
   const d = slide.data;
   const kind = slide.kind;
-  const title = d.title?.trim();
+  if (d.theme === "navy" && (kind === "poll" || kind === "quiz" || kind === "split")) {
+    return <NavyStage slide={slide} result={result} live={live} revealed={revealed} join={join} hideQr={hideQr} />;
+  }
+  const title = plainTitle(d.title).trim();
 
   let content: ReactNode = null;
   let answers = 0;
