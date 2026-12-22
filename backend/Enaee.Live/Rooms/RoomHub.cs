@@ -195,7 +195,7 @@ public sealed class RoomHub(
         await db.Questions.Where(q => q.InteractionId == id && q.ParticipantId == pid).ExecuteDeleteAsync();
         var oi = SlideKinds.OtherIndex(data.Options);
         var note = TextUtil.Clean(other, 200).Replace('\n', ' ');
-        if (oi >= 0 && shares[oi] > 0 && note.Length >= 2)
+        if (oi >= 0 && note.Length >= 2)
             db.Questions.Add(new Question { InteractionId = id, ParticipantId = pid, Text = note, CreatedAt = now });
         await db.SaveChangesAsync();
         await tx.CommitAsync();

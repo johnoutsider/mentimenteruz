@@ -108,7 +108,7 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
     const list = (d.options ?? []).map((o, i) => ({ o, i })).filter((x) => x.o.trim());
     // Javoblar ochilganda eng ko'p ulush olgan yo'nalish birinchi turadi.
     if (answers > 0) list.sort((a, b) => (shares[b.i] ?? 0) - (shares[a.i] ?? 0) || a.i - b.i);
-    const others = (result?.others ?? []).filter((t) => t.trim());
+    const others = (result?.others ?? []).filter((t) => t.text.trim());
     const max = Math.max(1, ...shares);
     const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ","));
     content = list.length ? (
@@ -129,7 +129,7 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
       {others.length ? (
         <div className="rs-split-others">
           <b>«Boshqa» deganlar:</b>
-          {others.map((t, k) => <span key={k}>{t}</span>)}
+          {others.map((t, k) => <span key={k}>{t.text} <em>{t.share}%</em></span>)}
         </div>
       ) : null}
       </>

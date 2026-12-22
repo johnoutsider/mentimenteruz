@@ -283,7 +283,7 @@ function SplitAnswer({ room, slide, head, saved, savedText }: { room: Room; slid
     setBusy(true);
     setErr(null);
     try {
-      await room.split(slide.id, vals, oi >= 0 && vals[oi] > 0 ? note.trim() : "");
+      await room.split(slide.id, vals, oi >= 0 ? note.trim() : "");
       setSent(true);
     } catch (e) {
       setErr(errorText(e));
@@ -304,13 +304,7 @@ function SplitAnswer({ room, slide, head, saved, savedText }: { room: Room; slid
         {options.map((o, i) =>
           o.trim() ? (
             <div className="rp-split-row" key={i} data-on={vals[i] > 0 ? "" : undefined}>
-              <span className="rp-split-label">
-                {o}
-                {i === oi && vals[i] > 0 ? (
-                  <input className="rm-input rp-split-note" value={note} maxLength={200} placeholder="Nimaga? Shu yerga yozing"
-                    onChange={(e) => { setNote(e.target.value); setSent(false); }} aria-label="Boshqa: nimaga ajratasiz" />
-                ) : null}
-              </span>
+              <span className="rp-split-label">{o}</span>
               <div className="rp-split-ctl">
                 <button type="button" aria-label="5% kamaytirish" disabled={busy || vals[i] <= 0} onClick={() => set(i, vals[i] - 5)}>−</button>
                 <label>
@@ -320,6 +314,10 @@ function SplitAnswer({ room, slide, head, saved, savedText }: { room: Room; slid
                 </label>
                 <button type="button" aria-label="5% qo'shish" disabled={busy || left <= 0} onClick={() => set(i, vals[i] + Math.min(5, left))}>+</button>
               </div>
+              {i === oi ? (
+                <textarea className="rm-input rp-split-note" value={note} maxLength={200} rows={2} placeholder="Boshqa nima? Shu yerga bemalol yozing"
+                  onChange={(e) => { setNote(e.target.value); setSent(false); }} aria-label="Boshqa: nimaga ajratasiz" />
+              ) : null}
             </div>
           ) : null,
         )}

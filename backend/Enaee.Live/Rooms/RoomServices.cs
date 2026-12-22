@@ -116,7 +116,8 @@ public static partial class TextUtil
 }
 
 /// <summary>Taqsimot natijasi: har variantning o'rtacha ulushi (foiz) va javob bergan ishtirokchilar soni.</summary>
-public sealed record SplitResult(double[] Shares, int Total, string[] Others);
+public sealed record SplitOther(string Text, int Share);
+public sealed record SplitResult(double[] Shares, int Total, SplitOther[] Others);
 
 public static class RoomResults
 {
@@ -132,8 +133,13 @@ public static class RoomResults
         var sums = new double[n];
         foreach (var r in rows)
             if (int.TryParse(r.Text, out var i) && i >= 0 && i < n) sums[i] += r.Value ?? 0;
-        var others = await db.Questions.AsNoTracking().Where(q => q.InteractionId == id && !q.Hidden)
-            .OrderByDescending(q => q.Id).Select(q => q.Text).Take(40).ToArrayAsync(ct);
+        // «Boshqa» izohlari: har biri o'sha ishtirokchi «Boshqa» ga bergan foizi bilan, kattasi birinchi.
+        var oi = SlideKinds.OtherIndex(data.Options).ToString();
+        var gave = rows.Where(r => r.Text == oi).GroupBy(r => r.ParticipantId).ToDictionary(g => g.Key, g => g.First().Value ?? 0);
+        var notes = await db.Questions.AsNoTracking().Where(q => q.InteractionId == id && !q.Hidden)
+            .OrderByDescending(q => q.Id).Select(q => new { q.ParticipantId, q.Text }).Take(60).ToListAsync(ct);
+        var others = notes.Select(q => new SplitOther(q.Text, gave.GetValueOrDefault(q.ParticipantId)))
+            .OrderByDescending(o => o.Share).ToArray();
         return new SplitResult(sums.Select(s => total == 0 ? 0 : Math.Round(s / total, 1)).ToArray(), total, others);
     }
 }

@@ -186,6 +186,16 @@ public static class DeckApi
             return Results.Ok();
         });
 
+        // Istalgan havola uchun QR kod (slaydga qo'yish uchun). Faqat boshqaruvchi.
+        g.MapGet("/qr.png", (string? text) =>
+        {
+            if (text is null || text.Length > 500 || !Uri.TryCreate(text, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
+                return Results.BadRequest(new { error = "Havola noto'g'ri." });
+            using var gen = new QRCodeGenerator();
+            using var data = gen.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
+            return Results.File(new PngByteQRCode(data).GetGraphic(20), "image/png");
+        });
+
         // Slaydlar tartibi: tana — slayd raqamlari yangi tartibda.
         g.MapPut("/{id}/order", async (string id, [Microsoft.AspNetCore.Mvc.FromBody] long[] order, LiveDb db, IHubContext<RoomHub> hub) =>
         {

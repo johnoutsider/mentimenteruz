@@ -30,7 +30,7 @@ export type Result = {
   /** Taqsimot: har variantning o'rtacha ulushi (foiz). */
   shares?: number[];
   /** Taqsimot: «Boshqa» ni tanlaganlar yozgan izohlar. */
-  others?: string[];
+  others?: { text: string; share: number }[];
 };
 
 /** Taqsimotdagi «Boshqa» yo'nalishi (server bilan bir xil qoida). Yo'q bo'lsa -1. */

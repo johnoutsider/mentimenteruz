@@ -100,46 +100,73 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       {next?.data.image ? <link rel="preload" as="image" href={imageUrl(next.data.image)} /> : null}
 
       <div className="rm-show-bar">
-        {presenter ? (
-          <>
-            <button className="rm-btn rm-btn-sm" type="button" onClick={() => room.setPos(pos - 1)} disabled={pos === 0}>← Oldingi</button>
-            <span>{slides.length ? pos + 1 : 0} / {slides.length}</span>
-            <button className="rm-btn rm-btn-sm" type="button" onClick={() => room.setPos(pos + 1)} disabled={pos >= slides.length - 1}>Keyingi →</button>
-            {slide && isInteractive(slide.kind) ? (
-              <>
-                <button className="rm-btn rm-btn-sm" type="button" data-off={hideResults ? "" : undefined} onClick={() => saveView(hideQr, !hideResults)}>
-                  {hideResults ? "👁 Javoblarni ochish (B)" : "🙈 Javoblarni yopish (B)"}
-                </button>
-                <button className="rm-btn rm-btn-sm" type="button" data-off={hideQr ? "" : undefined} onClick={() => saveView(!hideQr, hideResults)}>
-                  {hideQr ? "▣ QR kodni ko'rsatish" : "▢ QR kodni yashirish"}
-                </button>
-              </>
-            ) : null}
-            {slide?.kind === "quiz" ? (
-              <button className="rm-btn rm-btn-sm" type="button" onClick={() => void act(room.reveal(slide.id, revealed === undefined))}>
-                {revealed === undefined ? "To'g'ri javobni ko'rsatish" : "To'g'ri javobni yashirish"}
+        {/* Chap: ma'lumot. O'rta: strelkalar (joyi hech qachon o'zgarmaydi). O'ng: amallar (ikonkalar). */}
+        <div className="rm-bar-info">
+          {presenter ? <span>{snap.participants} ishtirokchi · kod {snap.code}</span> : <span>Ma&apos;ruzachiga ergashmoqda</span>}
+          {room.status !== "online" ? <span>· aloqa tiklanmoqda…</span> : null}
+          {note ? <span onClick={() => setNote(null)}>· {note}</span> : null}
+        </div>
+        <div className="rm-bar-nav">
+          {presenter ? (
+            <button className="rm-ico rm-ico-nav" type="button" title="Oldingi slayd" aria-label="Oldingi slayd" onClick={() => room.setPos(pos - 1)} disabled={pos === 0}>
+              <Ico d="M15 5l-7 7 7 7" />
+            </button>
+          ) : null}
+          <span className="rm-bar-count">{slides.length ? pos + 1 : 0} / {slides.length}</span>
+          {presenter ? (
+            <button className="rm-ico rm-ico-nav" type="button" title="Keyingi slayd" aria-label="Keyingi slayd" onClick={() => room.setPos(pos + 1)} disabled={pos >= slides.length - 1}>
+              <Ico d="M9 5l7 7-7 7" />
+            </button>
+          ) : null}
+        </div>
+        <div className="rm-bar-acts">
+          {presenter && slide && isInteractive(slide.kind) ? (
+            <>
+              <button className="rm-ico" type="button" data-off={hideResults ? "" : undefined}
+                title={hideResults ? "Javoblar yopiq — ochish (B)" : "Javoblar ochiq — yopish (B)"} aria-label={hideResults ? "Javoblarni ochish" : "Javoblarni yopish"}
+                onClick={() => saveView(hideQr, !hideResults)}>
+                <Ico d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 100 6 3 3 0 000-6z" off={hideResults} />
               </button>
-            ) : null}
-            {slide && isInteractive(slide.kind) ? (
-              <button className="rm-btn rm-btn-sm rm-btn-danger" type="button"
+              <button className="rm-ico" type="button" data-off={hideQr ? "" : undefined}
+                title={hideQr ? "QR kod yopiq — ko'rsatish" : "QR kodni yashirish"} aria-label={hideQr ? "QR kodni ko'rsatish" : "QR kodni yashirish"}
+                onClick={() => saveView(!hideQr, hideResults)}>
+                <Ico d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M18 18h3v3h-3z" off={hideQr} />
+              </button>
+              {slide.kind === "quiz" ? (
+                <button className="rm-ico" type="button" data-on={revealed !== undefined ? "" : undefined}
+                  title={revealed === undefined ? "To'g'ri javobni ko'rsatish" : "To'g'ri javobni yashirish"} aria-label="To'g'ri javob"
+                  onClick={() => void act(room.reveal(slide.id, revealed === undefined))}>
+                  <Ico d="M12 3a9 9 0 100 18 9 9 0 000-18z M7.5 12.5l3 3 6-6.5" />
+                </button>
+              ) : null}
+              <button className="rm-ico rm-ico-danger" type="button" title="Shu slayd javoblarini tozalash" aria-label="Javoblarni tozalash"
                 onClick={() => window.confirm("Shu slaydga berilgan barcha javoblar o'chirilsinmi?") && void act(room.reset(slide.id))}>
-                Javoblarni tozalash
+                <Ico d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6" />
               </button>
-            ) : null}
-            <button className="rm-btn rm-btn-sm" type="button" onClick={() => void toggleFull()}>To&apos;liq ekran (F)</button>
-            <a className="rm-btn rm-btn-sm" href={`/admin/${snap.deckId}`}>Tahrirlash</a>
-            <span>· {snap.participants} ishtirokchi · kod {snap.code}</span>
-          </>
-        ) : (
-          <>
-            <span>Ma&apos;ruzachi ekraniga ergashmoqda · {slides.length ? pos + 1 : 0} / {slides.length}</span>
-            <button className="rm-btn rm-btn-sm" type="button" onClick={() => void toggleFull()}>To&apos;liq ekran</button>
-          </>
-        )}
-        {room.status !== "online" ? <span>· Aloqa tiklanmoqda…</span> : null}
-        {note ? <span onClick={() => setNote(null)}>· {note}</span> : null}
+              <i className="rm-bar-sep" />
+            </>
+          ) : null}
+          <button className="rm-ico" type="button" title="To'liq ekran (F)" aria-label="To'liq ekran" onClick={() => void toggleFull()}>
+            <Ico d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" />
+          </button>
+          {presenter ? (
+            <a className="rm-ico" href={`/admin/${snap.deckId}`} title="Tahrirlash" aria-label="Tahrirlash">
+              <Ico d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" />
+            </a>
+          ) : null}
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Chiziqli ikonka; off — ustidan chizilgan (yopiq/o'chirilgan holat). */
+function Ico({ d, off }: { d: string; off?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+      {off ? <path d="M3 3l18 18" strokeWidth="2.6" /> : null}
+    </svg>
   );
 }
 
