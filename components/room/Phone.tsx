@@ -66,7 +66,7 @@ export function Phone({ code }: { code: string }) {
           {cur ? <Answer key={cur.id} room={room} slide={cur} /> : (
             <div className="rp-done">
               <h1 className="rp-name-title">Rahmat!</h1>
-              <p className="rm-note">Fikrlaringiz qabul qilindi. Ular keyingi master-klasslarni yaxshilashga yordam beradi.</p>
+              <p className="rm-note">Fikrlaringiz qabul qilindi. Ular keyingi ma&apos;ruzalarni yaxshilashga yordam beradi.</p>
             </div>
           )}
           <div className="rm-row rp-steps">
