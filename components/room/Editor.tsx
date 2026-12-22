@@ -37,6 +37,8 @@ export function Editor({ id }: { id: string }) {
   const [menu, setMenu] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  // «Qayta ko'rish» bosilganda ko'rinish qayta chiziladi va animatsiya boshidan o'ynaydi.
+  const [replay, setReplay] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLInputElement>(null);
   const timers = useRef(new Map<number, number>());
@@ -132,7 +134,8 @@ export function Editor({ id }: { id: string }) {
     try {
       setProgress("Rasm yuklanmoqda…");
       const [image] = await filesToImages(id, [file], setProgress);
-      if (image) change({ image });
+      // Yangi rasmda eski animatsiya qismlari mos kelmaydi.
+      if (image) change({ image, anim: null });
     } catch (e) {
       fail(e);
     } finally {
@@ -251,7 +254,7 @@ export function Editor({ id }: { id: string }) {
             >
               <div className="rm-thumb-n">{i + 1}</div>
               <div>
-                <div className="rm-thumb-box"><SlideStage slide={s} /></div>
+                <div className="rm-thumb-box"><SlideStage slide={s} still /></div>
                 <div className="rm-thumb-kind">
                   <span>{kindLabel(s.kind)}</span>
                   <span className="rm-thumb-tools" onClick={(e) => e.stopPropagation()}>
@@ -283,12 +286,19 @@ export function Editor({ id }: { id: string }) {
           {slide ? (
             <>
               <div className="rm-preview">
-                <SlideStage slide={slide} join={isInteractive(slide.kind) ? { url: deck.joinUrl, code: deck.code, participants: 0 } : null} />
+                <SlideStage key={replay} slide={slide} join={isInteractive(slide.kind) ? { url: deck.joinUrl, code: deck.code, participants: 0 } : null} />
               </div>
               <div className="rm-form">
                 {slide.kind === "image" ? (
                   <div className="rm-note" style={{ marginTop: 12 }}>
                     Bu slayd yuklangan rasm. Boshqa rasm qo&apos;yish uchun: <button className="rm-btn rm-btn-sm" type="button" onClick={() => imgRef.current?.click()}>Rasmni almashtirish</button>
+                    {d.anim?.parts?.length ? (
+                      <div style={{ marginTop: 10 }}>
+                        Animatsiya bor: qismlar navbat bilan chiqadi.{" "}
+                        <button className="rm-btn rm-btn-sm" type="button" onClick={() => setReplay((n) => n + 1)}>▶ Qayta ko&apos;rish</button>{" "}
+                        <button className="rm-btn rm-btn-sm" type="button" onClick={() => { if (window.confirm("Bu slayd animatsiyasi olib tashlansinmi?")) change({ anim: null }); }}>Animatsiyani olib tashlash</button>
+                      </div>
+                    ) : null}
                   </div>
                 ) : (
                   <>

@@ -24,7 +24,20 @@ public sealed record SlideData(
     string[]? Banner = null,
     string[]? Icons = null,
     // Matn slaydida: boshqa (masalan, anonim) taqdimotning 6 xonali kodi — QR va havola chiqadi.
-    string? Join = null);
+    string? Join = null,
+    // Rasm slaydida: qismlar navbat bilan chiqadigan animatsiya.
+    SlideAnim? Anim = null);
+
+/// <summary>Rasm slaydi animatsiyasi: rasmning to'g'ri to'rtburchak qismlari (foizda) belgilangan vaqtda chiqadi.</summary>
+/// <param name="Bg">Slayd foni rangi (qism chiqquncha o'rnini yopib turadi).</param>
+/// <param name="Base">Rasmning qolgan qismi qanday chiqadi: null — sekin ochiladi, "wipe" — chapdan o'ngga, "none" — darhol.</param>
+public sealed record SlideAnim(string? Bg = null, string? Base = null, SlideAnimPart[]? Parts = null);
+
+/// <param name="Fx">Effekt nomi (SlideKinds.AnimFx).</param>
+/// <param name="At">Boshlanish vaqti, soniyada.</param>
+/// <param name="R">Doira shaklidagi qism.</param>
+/// <param name="C">Qism ostidagi fon rangi (slayd fonidan farq qilsa).</param>
+public sealed record SlideAnimPart(double X = 0, double Y = 0, double W = 0, double H = 0, string? Fx = null, double At = 0, bool? R = null, string? C = null);
 
 public static partial class SlideKinds
 {
@@ -52,6 +65,29 @@ public static partial class SlideKinds
     /// <summary>Ikonka nomi: public/room-icons ichidagi «yo'nalish/nom».</summary>
     [GeneratedRegex(@"^[a-z0-9-]{1,40}/[a-z0-9-]{1,40}$")]
     private static partial Regex IconName();
+
+    /// <summary>Rasm slaydi qismlari uchun effektlar: paydo bo'lish, to'rt tomondan kirish, kattalashish, ochilish (chapdan, pastdan, yuqoridan), ta'kid.</summary>
+    public static readonly HashSet<string> AnimFx = ["fade", "up", "down", "left", "right", "zoom", "wipe", "wipeup", "wipedown", "pulse"];
+    public const int AnimMaxParts = 40;
+
+    [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
+    private static partial Regex HexColor();
+
+    private static SlideAnim? NormalizeAnim(SlideAnim? a)
+    {
+        if (a?.Parts is not { Length: > 0 } src) return null;
+        static double Num(double v, double min, double max) => double.IsFinite(v) ? Math.Round(Math.Clamp(v, min, max), 2) : min;
+        static string? Color(string? c) => c is not null && HexColor().IsMatch(c) ? c.ToLowerInvariant() : null;
+        var parts = src.Where(p => p is not null).Take(AnimMaxParts).Select(p =>
+        {
+            var x = Num(p.X, 0, 99);
+            var y = Num(p.Y, 0, 99);
+            return new SlideAnimPart(x, y, Num(p.W, 0.5, 100 - x), Num(p.H, 0.5, 100 - y),
+                AnimFx.Contains(p.Fx ?? "") ? p.Fx : "fade", Num(p.At, 0, 20), p.R == true ? true : null, Color(p.C));
+        }).ToArray();
+        return new SlideAnim(Color(a.Bg), a.Base is "wipe" or "none" ? a.Base : null, parts);
+    }
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static bool IsInteractive(string kind) => kind is Poll or Quiz or Scale or WordCloud or Qa or Open or Split;
@@ -88,6 +124,7 @@ public static partial class SlideKinds
             Icons: icons,
             Join: kind == Text && d.Join is { Length: 6 } j && j.All(char.IsAsciiDigit) ? j : null,
             Image: kind is Image or Text ? image : null,
+            Anim: kind == Image && image is not null ? NormalizeAnim(d.Anim) : null,
             Options: options,
             Correct: correct,
             Labels: labels,

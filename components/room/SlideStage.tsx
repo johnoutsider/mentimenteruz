@@ -4,6 +4,7 @@ import "@/app/room.css";
 import type { ReactNode } from "react";
 import { imageUrl, isInteractive, plainTitle } from "@/lib/room";
 import type { Result, RoomSlide } from "@/lib/room";
+import { AnimImage } from "./AnimImage";
 import { NavyStage } from "./NavyStage";
 
 const COLORS = ["#0d2d6b", "#3d5fb0", "#1a8a80", "#2d9a4a", "#e28029", "#8a4fb5", "#c0392b", "#5b6678"];
@@ -21,6 +22,8 @@ export type StageProps = {
   hideResults?: boolean;
   /** QR kod paneli yashirilsinmi. */
   hideQr?: boolean;
+  /** Harakatsiz ko'rinish (kichik rasmchalar uchun): animatsiya o'ynalmaydi. */
+  still?: boolean;
 };
 
 function Body({ text }: { text: string }) {
@@ -46,7 +49,7 @@ function Body({ text }: { text: string }) {
 const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
 /** Bitta slayd (16:9). O'lchamlar konteyner eniga nisbatan (cqw) — istalgan kattalikda bir xil ko'rinadi. */
-export function SlideStage({ slide, result: live, revealed, join, onHide, hideResults, hideQr }: StageProps) {
+export function SlideStage({ slide, result: live, revealed, join, onHide, hideResults, hideQr, still }: StageProps) {
   // Javoblar yopiq: ko'rinish o'zgarmaydi, faqat sonlar nol turadi; ochilganda haqiqiy natija chiqadi.
   const result = hideResults ? undefined : live;
   if (!slide) {
@@ -67,10 +70,13 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
   let answers = 0;
 
   if (kind === "image") {
-    content = d.image ? <img className="rs-full" src={imageUrl(d.image)} alt={title ?? ""} draggable={false} /> : <div className="rs-empty">Rasm yuklanmagan</div>;
+    // Animatsiyali rasm har safar slaydga kirilganda boshidan o'ynaydi (key — slayd raqami).
+    content = !d.image ? <div className="rs-empty">Rasm yuklanmagan</div>
+      : d.anim?.parts?.length && !still ? <AnimImage key={slide.id} src={imageUrl(d.image)} alt={title} anim={d.anim} />
+      : <img className="rs-full" src={imageUrl(d.image)} alt={title} draggable={false} />;
   } else if (kind === "text") {
     content = (
-      <div className={`rs-text${d.image || d.join ? " rs-text-img" : ""}`}>
+      <div className={`rs-text${d.image || d.join ? " rs-text-img" : ""}`} key={slide.id} data-anim={still ? undefined : ""}>
         <div>
           {title ? <h2 className="rs-title">{title}</h2> : null}
           {d.body ? <Body text={d.body} /> : null}

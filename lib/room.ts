@@ -22,7 +22,14 @@ export type SlideData = {
   icons?: string[] | null;
   /** Matn slaydida: boshqa (anonim) taqdimot kodi — QR va havola chiqadi. */
   join?: string | null;
+  /** Rasm slaydida: qismlar navbat bilan chiqadigan animatsiya. */
+  anim?: SlideAnim | null;
 };
+
+/** Rasmning bir qismi (o'lchamlar rasmga nisbatan foizda). fx — effekt, at — boshlanish vaqti (soniya), r — doira, c — qism ostidagi fon rangi. */
+export type AnimPart = { x: number; y: number; w: number; h: number; fx?: string | null; at?: number | null; r?: boolean | null; c?: string | null };
+/** bg — slayd foni rangi; base — rasmning qolgan qismi: sekin ochiladi (standart), "wipe" — chapdan o'ngga, "none" — darhol. */
+export type SlideAnim = { bg?: string | null; base?: string | null; parts?: AnimPart[] | null };
 
 /** Sarlavhadagi ajratish belgilarini (*) olib tashlaydi — oddiy ko'rinish va telefon uchun. */
 export const plainTitle = (t?: string | null) => (t ?? "").replace(/\*/g, "");
