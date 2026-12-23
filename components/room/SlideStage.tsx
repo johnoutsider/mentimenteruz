@@ -76,7 +76,7 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
       : <img className="rs-full" src={imageUrl(d.image)} alt={title} draggable={false} />;
   } else if (kind === "text") {
     content = (
-      <div className={`rs-text${d.image || d.join ? " rs-text-img" : ""}`} key={slide.id} data-anim={still ? undefined : ""}>
+      <div className={`rs-text${d.image || d.join ? " rs-text-img" : ""}`} key={slide.id} data-anim={still || d.join ? undefined : ""}>
         <div>
           {title ? <h2 className="rs-title">{title}</h2> : null}
           {d.body ? <Body text={d.body} /> : null}

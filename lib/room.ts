@@ -29,7 +29,20 @@ export type SlideData = {
 /** Rasmning bir qismi (o'lchamlar rasmga nisbatan foizda). fx — effekt, at — boshlanish vaqti (soniya), r — doira, c — qism ostidagi fon rangi. */
 export type AnimPart = { x: number; y: number; w: number; h: number; fx?: string | null; at?: number | null; r?: boolean | null; c?: string | null };
 /** bg — slayd foni rangi; base — rasmning qolgan qismi: sekin ochiladi (standart), "wipe" — chapdan o'ngga, "none" — darhol. */
-export type SlideAnim = { bg?: string | null; base?: string | null; parts?: AnimPart[] | null };
+/** Yo'l bo'ylab to'xtovsiz oqadigan nuqtalar: p — nuqtalar (foizda), q — shakl ("x"/"y" silliq, "o" aylana: markaz va radius). */
+export type AnimFlow = { p: number[]; q?: string | null; at?: number | null; d?: number | null; n?: number | null; c?: string | null; s?: number | null; rev?: boolean | null };
+/** Kengayib so'nadigan halqa: markaz (foizda) va boshlang'ich radius (kenglik foizida). */
+export type AnimRing = { x: number; y: number; r: number; at?: number | null; c?: string | null; d?: number | null };
+/** Miltillab turadigan mayda nuqtalar hududi. */
+export type AnimSpark = { x: number; y: number; w: number; h: number; n?: number | null; at?: number | null };
+export type SlideAnim = {
+  bg?: string | null;
+  base?: string | null;
+  parts?: AnimPart[] | null;
+  flows?: AnimFlow[] | null;
+  rings?: AnimRing[] | null;
+  sparks?: AnimSpark[] | null;
+};
 
 /** Sarlavhadagi ajratish belgilarini (*) olib tashlaydi — oddiy ko'rinish va telefon uchun. */
 export const plainTitle = (t?: string | null) => (t ?? "").replace(/\*/g, "");

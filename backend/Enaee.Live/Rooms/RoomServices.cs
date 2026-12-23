@@ -31,7 +31,25 @@ public sealed record SlideData(
 /// <summary>Rasm slaydi animatsiyasi: rasmning to'g'ri to'rtburchak qismlari (foizda) belgilangan vaqtda chiqadi.</summary>
 /// <param name="Bg">Slayd foni rangi (qism chiqquncha o'rnini yopib turadi).</param>
 /// <param name="Base">Rasmning qolgan qismi qanday chiqadi: null — sekin ochiladi, "wipe" — chapdan o'ngga, "none" — darhol.</param>
-public sealed record SlideAnim(string? Bg = null, string? Base = null, SlideAnimPart[]? Parts = null);
+/// <param name="Flows">Yo'l bo'ylab to'xtovsiz oqib turadigan yorug' nuqtalar.</param>
+/// <param name="Rings">Belgilangan nuqtadan kengayib so'nadigan halqalar.</param>
+/// <param name="Sparks">Bo'sh joylarda miltillab turadigan mayda nuqtalar (hududlar).</param>
+public sealed record SlideAnim(string? Bg = null, string? Base = null, SlideAnimPart[]? Parts = null,
+    SlideAnimFlow[]? Flows = null, SlideAnimRing[]? Rings = null, SlideAnimSpark[]? Sparks = null);
+
+/// <param name="P">Yo'l nuqtalari foizda: x0, y0, x1, y1, …; Q = "o" bo'lsa markaz va radius (x, y, r — kenglik foizida).</param>
+/// <param name="Q">Yo'l shakli: null — siniq chiziq, "x"/"y" — gorizontal/vertikal urinmali silliq egri, "o" — aylana.</param>
+/// <param name="At">Boshlanish vaqti, soniyada.</param>
+/// <param name="D">Yo'lni bosib o'tish vaqti, soniyada.</param>
+/// <param name="N">Yo'ldagi nuqtalar soni.</param>
+/// <param name="S">Nuqta diametri, kenglik foizida.</param>
+/// <param name="Rev">Aylana bo'ylab teskari yo'nalish.</param>
+public sealed record SlideAnimFlow(double[]? P = null, string? Q = null, double At = 0, double D = 0, int N = 0, string? C = null, double S = 0, bool? Rev = null);
+
+/// <param name="R">Halqaning boshlang'ich radiusi, kenglik foizida.</param>
+public sealed record SlideAnimRing(double X = 0, double Y = 0, double R = 0, double At = 0, string? C = null, double D = 0);
+
+public sealed record SlideAnimSpark(double X = 0, double Y = 0, double W = 0, double H = 0, int N = 0, double At = 0);
 
 /// <param name="Fx">Effekt nomi (SlideKinds.AnimFx).</param>
 /// <param name="At">Boshlanish vaqti, soniyada.</param>
@@ -66,9 +84,12 @@ public static partial class SlideKinds
     [GeneratedRegex(@"^[a-z0-9-]{1,40}/[a-z0-9-]{1,40}$")]
     private static partial Regex IconName();
 
-    /// <summary>Rasm slaydi qismlari uchun effektlar: paydo bo'lish, to'rt tomondan kirish, kattalashish, ochilish (chapdan, pastdan, yuqoridan), ta'kid.</summary>
-    public static readonly HashSet<string> AnimFx = ["fade", "up", "down", "left", "right", "zoom", "wipe", "wipeup", "wipedown", "pulse"];
+    /// <summary>Rasm slaydi qismlari uchun effektlar: paydo bo'lish, to'rt tomondan kirish, kattalashish, xiralikdan tiniqlashish, ochilish (chapdan, pastdan, yuqoridan), ta'kid.</summary>
+    public static readonly HashSet<string> AnimFx = ["fade", "up", "down", "left", "right", "zoom", "blur", "wipe", "wipeup", "wipedown", "pulse"];
     public const int AnimMaxParts = 40;
+    public const int AnimMaxFlows = 32;
+    public const int AnimMaxRings = 12;
+    public const int AnimMaxSparks = 6;
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
     private static partial Regex HexColor();
@@ -85,7 +106,26 @@ public static partial class SlideKinds
             return new SlideAnimPart(x, y, Num(p.W, 0.5, 100 - x), Num(p.H, 0.5, 100 - y),
                 AnimFx.Contains(p.Fx ?? "") ? p.Fx : "fade", Num(p.At, 0, 20), p.R == true ? true : null, Color(p.C));
         }).ToArray();
-        return new SlideAnim(Color(a.Bg), a.Base is "wipe" or "none" ? a.Base : null, parts);
+        var flows = (a.Flows ?? []).Where(f => f?.P is not null).Take(AnimMaxFlows).Select(f =>
+        {
+            var orbit = f.Q == "o";
+            // Aylana: markaz va radius; boshqa shakllar: kamida ikki nuqta (16 tagacha).
+            var p = orbit ? f.P!.Take(3).ToArray() : f.P!.Take(32).ToArray();
+            if (orbit ? p.Length != 3 : p.Length < 4 || p.Length % 2 != 0) return null;
+            p = orbit ? [Num(p[0], 0, 100), Num(p[1], 0, 100), Num(p[2], 0.5, 60)] : p.Select(v => Num(v, -10, 110)).ToArray();
+            return new SlideAnimFlow(p, f.Q is "x" or "y" or "o" ? f.Q : null, Num(f.At, 0, 30), f.D > 0 ? Num(f.D, 0.8, 60) : 3.2,
+                Math.Clamp(f.N, 1, 6), Color(f.C), f.S > 0 ? Num(f.S, 0.1, 1.5) : 0.42, f.Rev == true ? true : null);
+        }).Where(f => f is not null).Select(f => f!).ToArray();
+        var rings = (a.Rings ?? []).Where(r => r is not null).Take(AnimMaxRings).Select(r =>
+            new SlideAnimRing(Num(r.X, 0, 100), Num(r.Y, 0, 100), Num(r.R, 0.3, 40), Num(r.At, 0, 30), Color(r.C), r.D > 0 ? Num(r.D, 1, 12) : 3.2)).ToArray();
+        var sparks = (a.Sparks ?? []).Where(s => s is not null).Take(AnimMaxSparks).Select(s =>
+        {
+            var x = Num(s.X, 0, 99);
+            var y = Num(s.Y, 0, 99);
+            return new SlideAnimSpark(x, y, Num(s.W, 1, 100 - x), Num(s.H, 1, 100 - y), Math.Clamp(s.N, 1, 24), Num(s.At, 0, 30));
+        }).ToArray();
+        return new SlideAnim(Color(a.Bg), a.Base is "wipe" or "none" ? a.Base : null, parts,
+            flows.Length > 0 ? flows : null, rings.Length > 0 ? rings : null, sparks.Length > 0 ? sparks : null);
     }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
