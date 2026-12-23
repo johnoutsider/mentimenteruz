@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Result, RoomSlide } from "@/lib/room";
 
@@ -32,6 +33,32 @@ function Icon({ name }: { name?: string | null }) {
   return <i className="rn-icon" style={{ "--i": `url(/room-icons/${name}.svg)` } as CSSProperties} />;
 }
 
+/** Variant matnining boshlang'ich kattaligi (cqw): katak qancha katta bo'lsa, matn shuncha yirik. */
+function labelSize(cols: number, rows: number) {
+  if (rows <= 1) return cols <= 1 ? 3.6 : cols === 2 ? 3.2 : cols === 3 ? 2.7 : cols === 4 ? 2.2 : cols <= 6 ? 1.8 : 1.5;
+  if (rows === 2) return cols <= 2 ? 2.6 : cols === 3 ? 2.2 : 1.9;
+  return 1.7;
+}
+
+/** Matn katagiga sig'masa (uzun variant), hamma variantlar bir xil nisbatda kichraytiriladi. */
+function fitLabels(box: HTMLElement, minK: number) {
+  const labels = Array.from(box.querySelectorAll<HTMLElement>(".rn-opt-label"));
+  box.style.removeProperty("--k");
+  if (!labels.length || !labels[0].clientHeight) return;
+  box.dataset.m = ""; // o'lchash paytida so'zlar o'rtasidan bo'linmaydi
+  const over = () =>
+    labels.some((l) => {
+      const s = l.firstElementChild as HTMLElement | null;
+      return !!s && (s.offsetHeight > l.clientHeight + 1 || s.offsetWidth > l.clientWidth + 1);
+    });
+  let k = 1;
+  while (k > minK && over()) {
+    k = Math.max(minK, k - 0.06);
+    box.style.setProperty("--k", k.toFixed(2));
+  }
+  delete box.dataset.m;
+}
+
 export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props) {
   const d = slide.data;
   const split = slide.kind === "split";
@@ -40,6 +67,24 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
   const list = (d.options ?? []).map((o, i) => ({ o, i })).filter((x) => x.o.trim());
   const answers = live?.total ?? 0;
   const title = d.title?.trim() || "Savol matni kiritilmagan";
+
+  // Variant kartalari to'ri (so'rovnoma va viktorina): ustunlar, qatorlar va matn kattaligi.
+  const n = list.length;
+  const cols = banner.length ? Math.max(1, n) : n <= 2 ? Math.max(1, n) : n === 3 ? 3 : n === 4 ? 2 : n <= 6 ? 3 : 4;
+  const rows = Math.max(1, Math.ceil(n / cols));
+  const fs = labelSize(cols, rows);
+  const optsRef = useRef<HTMLDivElement>(null);
+  const fitKey = split ? "" : list.map((x) => `${x.o}|${d.icons?.[x.i] ?? ""}`).join("\n");
+  useLayoutEffect(() => {
+    const box = optsRef.current;
+    if (!box) return;
+    const fit = () => fitLabels(box, Math.min(1, 1.15 / fs));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    document.fonts?.ready.then(fit).catch(() => {});
+    return () => ro.disconnect();
+  }, [fitKey, cols, fs]);
 
   const qr = (caption: string, note: string | null, plain: boolean) =>
     join && !hideQr ? (
@@ -114,10 +159,8 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
   } else {
     const counts = result?.counts ?? [];
     const total = result?.total ?? 0;
-    const n = list.length;
-    const cols = banner.length ? Math.max(1, n) : n <= 2 ? Math.max(1, n) : n === 3 ? 3 : n === 4 ? 2 : n <= 6 ? 3 : 4;
     const cards = n ? (
-      <div className="rn-opts" style={{ "--cols": cols } as CSSProperties}>
+      <div className="rn-opts" ref={optsRef} data-rows={rows} style={{ "--cols": cols, "--fs": fs } as CSSProperties}>
         {list.map(({ o, i }, k) => {
           const c = counts[i] ?? 0;
           const right = revealed !== undefined && revealed === i;
@@ -129,7 +172,7 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
                 {open ? <span className="rn-pct">{pct(c, total)}%<small>({c})</small></span> : null}
                 <Icon name={d.icons?.[i]} />
               </div>
-              <div className="rn-opt-label">{o}</div>
+              <div className="rn-opt-label"><span>{o}</span></div>
               {open ? <i className="rn-fill" style={{ width: `${pct(c, total)}%` }} /> : null}
             </div>
           );

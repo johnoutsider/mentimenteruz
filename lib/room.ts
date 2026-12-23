@@ -194,6 +194,8 @@ export type Room = {
   upvote: (questionId: number, slideId: number) => Promise<void>;
   reveal: (slideId: number, on: boolean) => Promise<void>;
   reset: (slideId: number) => Promise<void>;
+  /** Butun taqdimotdagi barcha javoblarni o'chiradi (yangidan boshlash). */
+  resetAll: () => Promise<void>;
   hide: (questionId: number) => Promise<void>;
 };
 
@@ -370,6 +372,7 @@ export function useRoom(room: string, wantPresenter: boolean, announce = false):
       },
       reveal: async (slideId, on) => void (await call("Reveal", slideId, on)),
       reset: async (slideId) => void (await call("Reset", slideId)),
+      resetAll: async () => void (await call("ResetAll")),
       hide: async (questionId) => void (await call("Hide", questionId)),
     };
   }, [status, error, snap]);

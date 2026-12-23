@@ -71,6 +71,18 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
 
   const next = slides[pos + 1];
   const revealed = slide ? snap.revealed[slide.id] : undefined;
+  // Butun taqdimotdagi javoblar soni — «yangidan boshlash» tugmasining tasdig'ida ko'rsatiladi.
+  const hasQuestions = slides.some((s) => isInteractive(s.kind));
+  const answersTotal = slides.reduce((sum, s) => {
+    const r = snap.results[s.id];
+    return sum + (r ? (r.total ?? r.participants ?? 0) + (r.questions?.length ?? 0) : 0);
+  }, 0);
+  const clearAll = () => {
+    const ok = window.confirm(
+      `Taqdimotdagi BARCHA javoblar o'chirilsinmi?${answersTotal > 0 ? ` Hozir ${answersTotal} ta javob bor.` : ""}\n\nBu amalni qaytarib bo'lmaydi. Slaydlar o'zgarmaydi.`,
+    );
+    if (ok) void act(room.resetAll().then(() => setNote("Barcha javoblar tozalandi")));
+  };
   return (
     <div
       className="rm-show"
@@ -142,6 +154,16 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
               <button className="rm-ico rm-ico-danger" type="button" title="Shu slayd javoblarini tozalash" aria-label="Javoblarni tozalash"
                 onClick={() => window.confirm("Shu slaydga berilgan barcha javoblar o'chirilsinmi?") && void act(room.reset(slide.id))}>
                 <Ico d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6" />
+              </button>
+              <i className="rm-bar-sep" />
+            </>
+          ) : null}
+          {/* Taqdimot boshida (1-slayd): oldingi javoblarning hammasini o'chirib, yangidan boshlash. */}
+          {presenter && pos === 0 && hasQuestions ? (
+            <>
+              <button className="rm-ico rm-ico-danger" type="button" title="Barcha javoblarni tozalab, yangidan boshlash" aria-label="Barcha javoblarni tozalash"
+                onClick={clearAll}>
+                <Ico d="M4 4v6h6 M4.9 15a8 8 0 1 0 1.9-8.3L4 10 M9.5 12h5" />
               </button>
               <i className="rm-bar-sep" />
             </>

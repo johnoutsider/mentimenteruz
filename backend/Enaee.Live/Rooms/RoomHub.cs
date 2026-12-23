@@ -27,7 +27,7 @@ public sealed record RoomSnapshot(
 
 /// <summary>
 /// Muharrirda yaratilgan taqdimotlar uchun jonli ulanish. Har taqdimot — alohida xona (SignalR guruhi).
-/// Tomoshabin: Join(kod yoki id) → Vote / Words / Ask / Upvote. Ma'ruzachi: JoinPresenter(id, kalit) → SetPos / Reveal / Reset / Hide.
+/// Tomoshabin: Join(kod yoki id) → Vote / Words / Ask / Upvote. Ma'ruzachi: JoinPresenter(id, kalit) → SetPos / Reveal / Reset / ResetAll / Hide.
 /// </summary>
 public sealed class RoomHub(
     LiveDb db,
@@ -163,6 +163,27 @@ public sealed class RoomHub(
         state.SetRevealed(slide.Id, false);
         await Clients.Group(slide.DeckId).SendAsync("reset", slide.Id);
         broadcaster.MarkResults(slide.Id);
+    }
+
+    /// <summary>
+    /// Butun taqdimotdagi barcha javoblarni o'chiradi — yangi tinglovchilar bilan boshidan boshlash uchun.
+    /// Slaydlar va ishtirokchilarning ismlari saqlanadi. O'chirilgan savolli slaydlar sonini qaytaradi.
+    /// </summary>
+    public async Task<int> ResetAll()
+    {
+        RequirePresenter();
+        var deck = DeckId();
+        var slides = await db.DeckSlides.AsNoTracking().Where(s => s.DeckId == deck).Select(s => new { s.Id, s.Kind }).ToListAsync();
+        var ids = slides.Where(s => SlideKinds.IsInteractive(s.Kind)).Select(s => s.Id).ToArray();
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            await DeckStore.ClearAnswers(db, ids);
+            await tx.CommitAsync();
+        }
+        foreach (var id in ids) state.SetRevealed(id, false);
+        // Barcha ekran va telefonlar holatni qayta oladi: natijalar nol, har kim qaytadan javob bera oladi.
+        await Clients.Group(deck).SendAsync("changed");
+        return ids.Length;
     }
 
     public async Task Hide(long questionId)
