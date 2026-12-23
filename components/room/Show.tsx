@@ -33,10 +33,12 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       const k = e.key;
       // Kliker tugmalari fokus tugmada tursa ham ishlaydi; faqat Probel/Enter tugmaning o'ziga qoladi.
       if ((k === " " || k === "Enter") && el?.closest?.("button,a")) return;
-      if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || (k === " " && !e.shiftKey)) {
+      // Faqat strelkalar (va klikerning PageDown/PageUp tugmalari) slaydni almashtiradi; Probel — yo'q.
+      if (e.repeat) return;
+      if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown") {
         e.preventDefault();
         room.setPos(pos + 1);
-      } else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp" || (k === " " && e.shiftKey)) {
+      } else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") {
         e.preventDefault();
         room.setPos(pos - 1);
       } else if (k === "Home") room.setPos(0);
@@ -87,16 +89,8 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
     <div
       className="rm-show"
       data-presenter={presenter ? "" : undefined}
-      onClick={(e) => {
-        if (!presenter || (e.target as Element).closest("a,button")) return;
-        room.setPos(pos + 1);
-      }}
-      onContextMenu={(e) => {
-        if (!presenter || (e.target as Element).closest("a,button")) return;
-        e.preventDefault();
-        room.setPos(pos - 1);
-      }}
     >
+      {/* Slayd faqat strelkalar bilan almashadi (paneldagi tugmalar, klaviatura/kliker): ekranga bosish yoki tegish o'tkazmaydi. */}
       <div className="rm-show-stage">
         <SlideStage
           slide={slide}
