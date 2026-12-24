@@ -2,7 +2,8 @@
 
 import "@/app/room.css";
 import { useEffect, useRef, useState } from "react";
-import { imageUrl, isInteractive, useRoom } from "@/lib/room";
+import { errorText, imageUrl, isInteractive, useRoom } from "@/lib/room";
+import type { Room } from "@/lib/room";
 import { SlideStage } from "./SlideStage";
 
 /**
@@ -71,7 +72,7 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
 
   // Strelkalar: ma'ruzachida hamma ekranlar o'tadi, tomoshabinda — faqat o'zining ekrani.
   useEffect(() => {
-    if (!snap) return;
+    if (!snap || (self && !snap.name)) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
@@ -118,7 +119,23 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
   }
 
   const next = slides[pos + 1];
-  const surveyCode = slides.find((s) => s.data.join)?.data.join ?? null;
+  // Mustaqil ko'rishda so'rovnoma/viktorina variantlari ekranning o'zida bosiladi; javobdan keyin natija ochiladi.
+  const canPick = !!slide && (slide.kind === "poll" || slide.kind === "quiz" || (slide.kind === "split" && slide.data.theme === "navy"));
+  const pick = self && slide && canPick
+    ? {
+        mine: snap.mine[slide.id]?.value,
+        onVote: (i: number) => void room.vote(slide.id, i).then(() => { setOwnHide(false); setNote(null); }).catch((e) => setNote(errorText(e))),
+        split: slide.kind === "split"
+          ? {
+              saved: snap.mine[slide.id]?.shares,
+              savedText: snap.mine[slide.id]?.text,
+              onSend: (shares: number[], other: string) => room.split(slide.id, shares, other).then(() => setOwnHide(false)),
+            }
+          : undefined,
+      }
+    : null;
+  // Yakuniy ekrandagi so'rovnoma tugmasi: matn slaydidagi kod yoki rasm slaydidagi /j/kod havolasi.
+  const surveyCode = slides.find((s) => s.data.join)?.data.join ?? slides.find((s) => s.data.link?.startsWith("/j/"))?.data.link?.slice(3) ?? null;
   const revealed = slide ? snap.revealed[slide.id] : undefined;
   // Butun taqdimotdagi javoblar soni — «yangidan boshlash» tugmasining tasdig'ida ko'rsatiladi.
   const hasQuestions = slides.some((s) => isInteractive(s.kind));
@@ -142,6 +159,8 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       onTouchEnd={onTouchEnd}
     >
       {/* Slayd faqat strelkalar bilan almashadi (paneldagi tugmalar, klaviatura/kliker): ekranga bosish yoki tegish o'tkazmaydi. */}
+      {/* Mustaqil ko'rish boshida: faqat ism va familiya so'raladi, keyin taqdimot boshlanadi. */}
+      {self && !snap.name ? <StartScreen room={room} /> : null}
       {self && done ? (
         <div className="rm-end">
           <div className="rm-end-box">
@@ -160,11 +179,23 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
           slide={slide}
           result={slide ? snap.results[slide.id] : undefined}
           revealed={revealed}
-          join={slide && isInteractive(slide.kind) ? { url: snap.joinUrl, code: snap.code, participants: snap.participants, slide: self ? slide.id : undefined } : null}
+          join={slide && isInteractive(slide.kind) && !pick ? { url: snap.joinUrl, code: snap.code, participants: snap.participants, slide: self ? slide.id : undefined } : null}
+          pick={pick}
           onHide={presenter ? (qid) => void act(room.hide(qid)) : undefined}
           hideQr={hideQr}
           hideResults={hideResults}
         />
+        {/* Mustaqil ko'rish: rasmdagi QR o'rnini tashqi topshiriq tugmasi yopadi. */}
+        {slide?.data.link && !slide.data.linkLabel && slide.data.linkBox?.length === 4 ? (
+          <a className="rm-linkspot" href={slide.data.link} target="_blank" rel="noreferrer" aria-label={slide.data.link.replace(/^https:\/\//, "")} title={slide.data.link.replace(/^https:\/\//, "")}
+            style={{ left: `${slide.data.linkBox[0]}%`, top: `${slide.data.linkBox[1]}%`, width: `${slide.data.linkBox[2]}%`, height: `${slide.data.linkBox[3]}%` }} />
+        ) : null}
+        {self && slide?.data.link && slide.data.linkLabel && slide.data.linkBox?.length === 4 ? (
+          <div className="rm-linkbox" data-light={slide.data.linkLight ? "" : undefined} style={{ left: `${slide.data.linkBox[0]}%`, top: `${slide.data.linkBox[1]}%`, width: `${slide.data.linkBox[2]}%`, height: `${slide.data.linkBox[3]}%` }}>
+            <a href={slide.data.link} target="_blank" rel="noreferrer">{slide.data.linkLabel} →</a>
+            <span>yangi oynada oçiladi</span>
+          </div>
+        ) : null}
       </div>
       {/* Keyingi slayd rasmi oldindan yuklanadi. */}
       {next?.data.image ? <link rel="preload" as="image" href={imageUrl(next.data.image)} /> : null}
@@ -172,7 +203,7 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       <div className="rm-show-bar">
         {/* Chap: ma'lumot. O'rta: strelkalar (joyi hech qachon o'zgarmaydi). O'ng: amallar (ikonkalar). */}
         <div className="rm-bar-info">
-          {presenter ? <span>{snap.participants} ishtirokchi · kod {snap.code}</span> : self ? <span>Slaydlarni o&apos;zingiz varaqlaysiz</span> : <span>Ma&apos;ruzachiga ergashmoqda</span>}
+          {presenter ? <span>{snap.participants} ishtirokchi · kod {snap.code}</span> : self ? <span>{!pick ? "Slaydlarni o'zingiz varaqlaysiz" : pick.split ? "Foizlarni kartalarga yozib yuboring" : pick.mine == null ? "Variantni bosib javob bering" : "Javobingiz qabul qilindi"}</span> : <span>Ma&apos;ruzachiga ergashmoqda</span>}
           {room.status !== "online" ? <span>· aloqa tiklanmoqda…</span> : null}
           {note ? <span onClick={() => setNote(null)}>· {note}</span> : null}
         </div>
@@ -195,14 +226,22 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
           {/* Mustaqil ko'rish: javob berish (telefonda shu qurilmaning o'zida ochiladi) va natijani ko'rish. */}
           {self && slide && isInteractive(slide.kind) ? (
             <>
-              <a className="rm-ico rm-ico-wide rm-ico-go" href={`/j/${snap.code}?s=${slide.id}`} target="_blank" rel="noreferrer" title="Shu savolga javob berish">
+              {pick ? null : <a className="rm-ico rm-ico-wide rm-ico-go" href={`/j/${snap.code}?s=${slide.id}`} target="_blank" rel="noreferrer" title="Shu savolga javob berish">
                 <Ico d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" /> Javob berish
-              </a>
+              </a>}
               <button className="rm-ico" type="button" data-off={hideResults ? "" : undefined}
                 title={hideResults ? "Natijalarni ko'rsatish" : "Natijalarni yashirish"} aria-label={hideResults ? "Natijalarni ko'rsatish" : "Natijalarni yashirish"}
                 onClick={toggleResults}>
                 <Ico d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 100 6 3 3 0 000-6z" off={hideResults} />
               </button>
+              <i className="rm-bar-sep" />
+            </>
+          ) : null}
+          {self && slide?.data.link && slide.data.linkLabel ? (
+            <>
+              <a className="rm-ico rm-ico-wide rm-ico-go" href={slide.data.link} target="_blank" rel="noreferrer" title="Yangi oynada ochiladi">
+                <Ico d="M9 5l7 7-7 7" /> {slide.data.linkLabel}
+              </a>
               <i className="rm-bar-sep" />
             </>
           ) : null}
@@ -260,6 +299,44 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
           ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Boshlang'ich ekran: ism va familiya kiritilgach taqdimot ochiladi (javoblar shu ism bilan saqlanadi). */
+function StartScreen({ room }: { room: Room }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setName(localStorage.getItem("room-fish") ?? "");
+    } catch {}
+  }, []);
+  const ok = name.trim().length >= 3;
+  const send = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await room.setName(name);
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rm-end">
+      <form className="rm-end-box" onSubmit={(e) => { e.preventDefault(); if (ok && !busy) void send(); }}>
+        <h1>Xush kelibsiz!</h1>
+        <p>Boshlash uchun ism va familiyangizni yozing</p>
+        {err ? <div className="rm-end-err">{err}</div> : null}
+        <input className="rm-end-input" value={name} maxLength={100} autoComplete="name" autoFocus aria-label="Ism va familiya"
+          placeholder="Ism va familiya" onChange={(e) => setName(e.target.value)} />
+        <div className="rm-end-acts">
+          <button className="rm-btn rm-btn-main" type="submit" disabled={!ok || busy}>{busy ? "Yuborilmoqda…" : "Taqdimotni boshlash"}</button>
+        </div>
+      </form>
     </div>
   );
 }

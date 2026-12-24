@@ -398,3 +398,39 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 .rm-end-mark svg { width: 46px; height: 46px; stroke-width: 2.8; }
 .rm-end-acts { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .rm-end-acts .rm-btn { font-size: 17px; padding: 13px 22px; }
+.rm-end-input { display: block; width: min(100%, 420px); margin: 0 auto 18px; box-sizing: border-box; padding: 14px 16px; border-radius: 12px; border: 2px solid transparent; font: 600 18px var(--font-jakarta), system-ui, sans-serif; text-align: center; color: #0d2d6b; background: #fff; }
+.rm-end-input:focus { outline: none; border-color: #6cb2f5; }
+.rm-end-err { margin: 0 auto 14px; max-width: 420px; padding: 10px 14px; border-radius: 10px; background: #ffe1dc; color: #8f2318; font-size: 15px; }
+/* Mustaqil ko'rish: bosiladigan variant kartalari. */
+.rn-opt[data-pick], .rs-bar[data-pick] { cursor: pointer; transition: transform .12s, box-shadow .12s, background .12s; }
+.rn-opt[data-pick]:hover { transform: translateY(-.25cqw); box-shadow: 0 0 0 .3cqw rgba(108, 178, 245, .65); }
+.rn-opt[data-pick]:focus-visible { outline: .3cqw solid #fff; }
+.rn-opt[data-mine] { box-shadow: 0 0 0 .4cqw #6cb2f5; background: #24408a; }
+.rs-bar[data-pick]:hover .rs-bar-label { text-decoration: underline; }
+.rs-bar[data-mine] .rs-bar-label { font-weight: 800; }
+.rs-bar[data-mine] .rs-bar-label::after { content: " ✓"; color: #2d9a4a; }
+/* Mustaqil ko'rish: taqsimot foizlari slaydning o'zida kiritiladi. */
+.rn-pill-in { display: inline-flex; align-items: center; gap: .3cqw; padding: .1cqw .7cqw .1cqw .3cqw; cursor: text; }
+.rn-pill-in input { width: 3.2cqw; border: 0; background: none; color: inherit; font: inherit; text-align: right; padding: .1cqw 0; outline: none; -moz-appearance: textfield; }
+.rn-pill-in input::placeholder { color: inherit; opacity: .55; }
+.rn-pill-in input::-webkit-outer-spin-button, .rn-pill-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rn-pill-in:focus-within { border-style: solid; box-shadow: 0 0 0 .2cqw rgba(108, 176, 242, .45); }
+.rn-form { gap: 1cqw; }
+.rn-form-sum { font-size: 5.4cqw; font-weight: 800; line-height: 1; color: #6cb0f2; font-variant-numeric: tabular-nums; }
+.rn-form-sum[data-state="ok"] { color: #5fd08a; }
+.rn-form-sum[data-state="over"] { color: #ff8d7a; }
+.rn-form-note { width: 100%; box-sizing: border-box; border: .14cqw solid #6cb0f2; border-radius: .8cqw; background: #111b42; color: #fff; font: inherit; font-size: 1.15cqw; padding: .6cqw .8cqw; resize: none; }
+.rn-form-err { font-size: 1.05cqw; color: #ffb3a6; }
+.rn-form-btn { border: 0; border-radius: 1cqw; background: #2d9a4a; color: #fff; font: inherit; font-size: 1.6cqw; font-weight: 800; padding: .8cqw 2.6cqw; cursor: pointer; margin-top: .4cqw; }
+.rn-form-btn:disabled { opacity: .4; cursor: default; }
+.rn-form-btn[data-ghost] { background: none; border: .14cqw solid #6cb0f2; color: #6cb0f2; font-size: 1.25cqw; padding: .5cqw 1.8cqw; }
+.rm-show-stage { position: relative; container-type: inline-size; }
+.rm-linkbox { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqw; background: #1b2a5c; border-radius: 1.6cqw; color: #fff; font-family: var(--font-jakarta), system-ui, sans-serif; text-align: center; }
+.rm-linkbox a { background: #2d9a4a; color: #fff; text-decoration: none; font-weight: 800; font-size: 1.9cqw; padding: 1.1cqw 2cqw; border-radius: 1.1cqw; }
+.rm-linkbox a:hover { background: #258540; }
+.rm-linkbox span { font-size: 1.05cqw; opacity: .7; }
+.rm-linkspot { position: absolute; z-index: 2; border-radius: .6cqw; cursor: pointer; }
+.rm-linkspot:hover, .rm-linkspot:focus-visible { background: rgba(108, 176, 242, .18); box-shadow: 0 .18cqw 0 #1f5fae; outline: none; }
+.rm-linkbox[data-light] { background: #fff; color: #0d2d6b; border-radius: 2.2cqw; }
+.rm-linkbox[data-light] a { background: #0d2d6b; }
+.rm-linkbox[data-light] a:hover { background: #163f8f; }

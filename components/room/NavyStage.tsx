@@ -1,13 +1,21 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { otherIndex } from "@/lib/room";
 import type { Result, RoomSlide } from "@/lib/room";
 
 /* «To'q ko'k» dizayn: so'rovnoma, viktorina va taqsimot slaydlarining taqdimot uslubidagi ko'rinishi.
    Mantiq oddiy ko'rinish bilan bir xil; javoblar yopiq paytda sonlar ko'rsatilmaydi. */
 
 type Join = { url: string; code: string; participants: number; slide?: number };
+/** Mustaqil ko'rish: variant kartasining o'zi bosiladi (QR kerak emas). */
+export type Pick = {
+  mine?: number | null;
+  onVote: (i: number) => void;
+  /** Taqsimot: foizlar slaydning o'zida kiritiladi. */
+  split?: { saved?: number[] | null; savedText?: string | null; onSend: (shares: number[], other: string) => Promise<void> };
+};
 type Props = {
   slide: RoomSlide;
   /** Ko'rsatiladigan natija (javoblar yopiq bo'lsa undefined). */
@@ -16,6 +24,7 @@ type Props = {
   live?: Result;
   revealed?: number;
   join?: Join | null;
+  pick?: Pick | null;
   hideQr?: boolean;
 };
 
@@ -59,7 +68,7 @@ function fitLabels(box: HTMLElement, minK: number) {
   delete box.dataset.m;
 }
 
-export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props) {
+export function NavyStage({ slide, result, live, revealed, join, hideQr, pick }: Props) {
   const d = slide.data;
   const split = slide.kind === "split";
   const open = !!result;
@@ -102,11 +111,67 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
       </aside>
     ) : null;
 
+  // Mustaqil ko'rishdagi taqsimot: foizlar kartalarning o'zida kiritiladi.
+  const sp = split ? pick?.split ?? null : null;
+  const all = d.options ?? [];
+  const [vals, setVals] = useState<number[]>(() => all.map((_, i) => sp?.saved?.[i] ?? 0));
+  const [note, setNote] = useState(sp?.savedText ?? "");
+  const [editing, setEditing] = useState(!sp?.saved);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const sum = vals.reduce((a, b) => a + b, 0);
+  const left = 100 - sum;
+  const oi = otherIndex(all);
+  const setVal = (i: number, v: number) => {
+    const clean = Math.max(0, Math.min(100, Math.round(Number.isFinite(v) ? v : 0)));
+    setVals((old) => all.map((_, j) => (j === i ? clean : old[j] ?? 0)));
+    setErr(null);
+  };
+  const send = async () => {
+    if (!sp || left !== 0 || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await sp.onSend(all.map((_, i) => vals[i] ?? 0), oi >= 0 && (vals[oi] ?? 0) > 0 ? note.trim() : "");
+      setEditing(false);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : String(e);
+      const k = m.indexOf("HubException: ");
+      setErr(k >= 0 ? m.slice(k + 14) : "Yuborilmadi. Aloqani tekşiring.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const form = sp ? (
+    <aside className="rn-qr rn-form">
+      {editing ? (
+        <>
+          <span className="rn-form-sum" data-state={left === 0 ? "ok" : left < 0 ? "over" : undefined}>{sum}%</span>
+          <b>{left === 0 ? "Töliq taqsimlandi ✓" : left > 0 ? `Yana ${left}% qoldi` : `${-left}% ortiqça`}</b>
+          <small>Har bir kartaga foiz yozing: jami 100% bölişi kerak</small>
+          {oi >= 0 && (vals[oi] ?? 0) > 0 ? (
+            <textarea className="rn-form-note" value={note} maxLength={200} rows={2} placeholder="Boşqa nima? Şu yerga yozing" onChange={(e) => setNote(e.target.value)} />
+          ) : null}
+          {err ? <span className="rn-form-err">{err}</span> : null}
+          <button type="button" className="rn-form-btn" disabled={busy || left !== 0} onClick={() => void send()}>{busy ? "Yuborilmoqda…" : "Yuboriş"}</button>
+        </>
+      ) : (
+        <>
+          <span className="rn-form-sum" data-state="ok">✓</span>
+          <b>Taqsimotingiz qabul qilindi</b>
+          <small>Kartalarda barça iştirokçilarning örtaça taqsimoti körsatilgan</small>
+          <button type="button" className="rn-form-btn" data-ghost="" onClick={() => setEditing(true)}>Özgartiriş</button>
+          <span className="rn-qr-meta">{live?.total ?? 0} javob</span>
+        </>
+      )}
+    </aside>
+  ) : null;
+
   let body: ReactNode;
 
   if (split) {
     const shares = result?.shares ?? [];
-    const shown = open && (result?.total ?? 0) > 0;
+    const shown = open && (result?.total ?? 0) > 0 && !(sp && editing);
     // Javoblar ochilganda eng ko'p ulush olgan yo'nalish birinchi turadi.
     if (shown) list.sort((a, b) => (shares[b.i] ?? 0) - (shares[a.i] ?? 0) || a.i - b.i);
     const others = (result?.others ?? []).filter((t) => t.text.trim());
@@ -137,7 +202,15 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
                     <div className="rn-card" key={i}>
                       <Icon name={d.icons?.[i]} />
                       <span className="rn-card-label">{o}</span>
-                      <span className="rn-pill" data-on={shown ? "" : undefined}>{shown ? fmt(v) : "…"} %</span>
+                      {sp && editing ? (
+                        <label className="rn-pill rn-pill-in" data-on={(vals[i] ?? 0) > 0 ? "" : undefined}>
+                          <input type="number" inputMode="numeric" min={0} max={100} placeholder="0" aria-label={`${o}: uluş, foiz`}
+                            value={(vals[i] ?? 0) === 0 ? "" : vals[i]} onChange={(e) => setVal(i, e.target.value === "" ? 0 : Number(e.target.value))} />
+                          %
+                        </label>
+                      ) : (
+                        <span className="rn-pill" data-on={shown ? "" : undefined}>{shown ? fmt(v) : "…"} %</span>
+                      )}
                     </div>
                   );
                 })}
@@ -152,7 +225,7 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
               </div>
             ) : null}
           </div>
-          {qr("QR kodni skanerlang va foizlarni kiriting", "ekranda barça iştirokçilarning örtaça taqsimoti çiqadi", false)}
+          {form ?? qr("QR kodni skanerlang va foizlarni kiriting", "ekranda barça iştirokçilarning örtaça taqsimoti çiqadi", false)}
         </div>
       </>
     );
@@ -166,7 +239,11 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
           const right = revealed !== undefined && revealed === i;
           const wrong = revealed !== undefined && revealed !== i;
           return (
-            <div className="rn-opt" key={i} data-right={right ? "" : undefined} data-wrong={wrong ? "" : undefined}>
+            <div className="rn-opt" key={i} data-right={right ? "" : undefined} data-wrong={wrong ? "" : undefined}
+              data-pick={pick && revealed === undefined ? "" : undefined} data-mine={pick && pick.mine === i ? "" : undefined}
+              role={pick ? "button" : undefined} tabIndex={pick ? 0 : undefined} aria-pressed={pick ? pick.mine === i : undefined}
+              onClick={pick && revealed === undefined ? () => pick.onVote(i) : undefined}
+              onKeyDown={pick && revealed === undefined ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pick.onVote(i); } } : undefined}>
               <div className="rn-opt-top">
                 <span className="rn-badge">{right ? "✓" : LETTERS[k] ?? k + 1}</span>
                 {open ? <span className="rn-pct">{pct(c, total)}%<small>({c})</small></span> : null}

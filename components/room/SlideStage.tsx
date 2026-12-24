@@ -6,6 +6,7 @@ import { imageUrl, isInteractive, plainTitle } from "@/lib/room";
 import type { Result, RoomSlide } from "@/lib/room";
 import { AnimImage } from "./AnimImage";
 import { NavyStage } from "./NavyStage";
+import type { Pick } from "./NavyStage";
 
 const COLORS = ["#0d2d6b", "#3d5fb0", "#1a8a80", "#2d9a4a", "#e28029", "#8a4fb5", "#c0392b", "#5b6678"];
 
@@ -22,6 +23,8 @@ export type StageProps = {
   hideResults?: boolean;
   /** QR kod paneli yashirilsinmi. */
   hideQr?: boolean;
+  /** Mustaqil ko'rish: so'rovnoma/viktorinada variantning o'zi bosiladi. */
+  pick?: Pick | null;
   /** Harakatsiz ko'rinish (kichik rasmchalar uchun): animatsiya o'ynalmaydi. */
   still?: boolean;
 };
@@ -49,7 +52,7 @@ function Body({ text }: { text: string }) {
 const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
 /** Bitta slayd (16:9). O'lchamlar konteyner eniga nisbatan (cqw) — istalgan kattalikda bir xil ko'rinadi. */
-export function SlideStage({ slide, result: live, revealed, join, onHide, hideResults, hideQr, still }: StageProps) {
+export function SlideStage({ slide, result: live, revealed, join, onHide, hideResults, hideQr, still, pick }: StageProps) {
   // Javoblar yopiq: ko'rinish o'zgarmaydi, faqat sonlar nol turadi; ochilganda haqiqiy natija chiqadi.
   const result = hideResults ? undefined : live;
   if (!slide) {
@@ -62,7 +65,7 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
   const d = slide.data;
   const kind = slide.kind;
   if (d.theme === "navy" && (kind === "poll" || kind === "quiz" || kind === "split")) {
-    return <NavyStage slide={slide} result={result} live={live} revealed={revealed} join={join} hideQr={hideQr} />;
+    return <NavyStage key={slide.id} slide={slide} result={result} live={live} revealed={revealed} join={join} hideQr={hideQr} pick={pick} />;
   }
   const title = plainTitle(d.title).trim();
 
@@ -104,7 +107,10 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
           const right = revealed !== undefined && revealed === i;
           const wrong = revealed !== undefined && revealed !== i;
           return (
-            <div className="rs-bar" key={i} data-right={right ? "" : undefined} data-wrong={wrong ? "" : undefined}>
+            <div className="rs-bar" key={i} data-right={right ? "" : undefined} data-wrong={wrong ? "" : undefined}
+              data-pick={pick && revealed === undefined ? "" : undefined} data-mine={pick && pick.mine === i ? "" : undefined}
+              role={pick ? "button" : undefined} tabIndex={pick ? 0 : undefined}
+              onClick={pick && revealed === undefined ? () => pick.onVote(i) : undefined}>
               <div className="rs-bar-label">{right ? "✓ " : ""}{o}</div>
               <div className="rs-bar-track">
                 <div className="rs-bar-fill" style={{ width: `${(n / max) * 100}%`, background: right ? "#2d9a4a" : COLORS[i % COLORS.length] }} />

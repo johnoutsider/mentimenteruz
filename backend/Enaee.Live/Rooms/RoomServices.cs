@@ -26,7 +26,14 @@ public sealed record SlideData(
     // Matn slaydida: boshqa (masalan, anonim) taqdimotning 6 xonali kodi — QR va havola chiqadi.
     string? Join = null,
     // Rasm slaydida: qismlar navbat bilan chiqadigan animatsiya.
-    SlideAnim? Anim = null);
+    SlideAnim? Anim = null,
+    // Rasm slaydida: tashqi topshiriq havolasi (https). Mustaqil ko'rishda QR o'rniga tugma chiqadi; LinkBox — tugma joyi [x, y, w, h] foizda.
+    string? Link = null,
+    double[]? LinkBox = null,
+    // Tugma yozuvi: bo'lsa — QR o'rnini yopadigan tugmali panel; bo'lmasa — rasm ustidagi ko'rinmas bosiladigan joy (masalan, sayt manzili).
+    string? LinkLabel = null,
+    // Tugmali panel oq fonda (oq kartadagi QR o'rnini yopish uchun).
+    bool? LinkLight = null);
 
 /// <summary>Rasm slaydi animatsiyasi: rasmning to'g'ri to'rtburchak qismlari (foizda) belgilangan vaqtda chiqadi.</summary>
 /// <param name="Bg">Slayd foni rangi (qism chiqquncha o'rnini yopib turadi).</param>
@@ -165,6 +172,10 @@ public static partial class SlideKinds
             Join: kind == Text && d.Join is { Length: 6 } j && j.All(char.IsAsciiDigit) ? j : null,
             Image: kind is Image or Text ? image : null,
             Anim: kind == Image && image is not null ? NormalizeAnim(d.Anim) : null,
+            Link: kind == Image && d.Link is { Length: <= 300 } url && ((Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps) || (url.StartsWith("/j/") && url.Length == 9 && url[3..].All(char.IsAsciiDigit))) ? url : null,
+            LinkLabel: kind == Image && TextUtil.Clean(d.LinkLabel, 60).Replace('\n', ' ') is { Length: > 0 } ll ? ll : null,
+            LinkLight: kind == Image && d.LinkLight == true ? true : null,
+            LinkBox: kind == Image && d.LinkBox is { Length: 4 } lb && lb.All(double.IsFinite) ? lb.Select(v => Math.Clamp(Math.Round(v, 2), 0, 100)).ToArray() : null,
             Options: options,
             Correct: correct,
             Labels: labels,

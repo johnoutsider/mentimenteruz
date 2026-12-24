@@ -24,6 +24,12 @@ export type SlideData = {
   join?: string | null;
   /** Rasm slaydida: qismlar navbat bilan chiqadigan animatsiya. */
   anim?: SlideAnim | null;
+  /** Rasm slaydida: tashqi topshiriq havolasi; mustaqil ko'rishda QR o'rniga tugma (linkBox — joyi [x, y, w, h] foizda). */
+  link?: string | null;
+  linkBox?: number[] | null;
+  /** Tugma yozuvi; bo'lmasa havola rasm ustidagi ko'rinmas bosiladigan joy bo'ladi. */
+  linkLabel?: string | null;
+  linkLight?: boolean | null;
 };
 
 /** Rasmning bir qismi (o'lchamlar rasmga nisbatan foizda). fx — effekt, at — boshlanish vaqti (soniya), r — doira, c — qism ostidagi fon rangi. */
