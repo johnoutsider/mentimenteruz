@@ -10,7 +10,7 @@ import { SlideStage } from "./SlideStage";
  * Katta ekran: kalit bilan ochilsa ma'ruzachi (slaydni boshqaradi). Kalitsiz — tomoshabin:
  * boshqaruvchi ulangan bo'lsa unga ergashadi, aks holda (yoki o'zi strelkani bossa) slaydlarni mustaqil varaqlaydi.
  */
-export function Show({ id, announce = false }: { id: string; announce?: boolean }) {
+export function Show({ id, announce = false, solo = false }: { id: string; announce?: boolean; solo?: boolean }) {
   const room = useRoom(id, true, announce);
   const { snap, presenter } = room;
   const [note, setNote] = useState<string | null>(null);
@@ -26,15 +26,16 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
   const live = !!snap?.live;
   useEffect(() => {
     // Boshqaruvchi yo'q paytda taqdimot birinchi slayddan, tomoshabinning o'z qo'lida boshlanadi.
-    if (deckId && !presenter && !live) setFree((f) => f ?? 0);
-  }, [deckId, presenter, live]);
+    // solo (bosh sahifa): har bir tomoshabin doim alohida — boshqaruvchiga ham, bir-biriga ham bog'lanmaydi.
+    if (deckId && !presenter && (solo || !live)) setFree((f) => f ?? 0);
+  }, [deckId, presenter, live, solo]);
   useEffect(() => {
     // Boshqaruvchi slaydni almashtirdi — hamma ekranlar yana unga ergashadi.
-    if (snap?.posAt) {
+    if (snap?.posAt && !solo) {
       setFree(null);
       setDone(false);
     }
-  }, [snap?.posAt]);
+  }, [snap?.posAt, solo]);
   const self = !presenter && free !== null;
 
   const slides = snap?.slides ?? [];
@@ -203,7 +204,7 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       <div className="rm-show-bar">
         {/* Chap: ma'lumot. O'rta: strelkalar (joyi hech qachon o'zgarmaydi). O'ng: amallar (ikonkalar). */}
         <div className="rm-bar-info">
-          {presenter ? <span>{snap.participants} ishtirokchi · kod {snap.code}</span> : self ? <span>{!pick ? "Slaydlarni o'zingiz varaqlaysiz" : pick.split ? "Foizlarni kartalarga yozib yuboring" : pick.mine == null ? "Variantni bosib javob bering" : "Javobingiz qabul qilindi"}</span> : <span>Ma&apos;ruzachiga ergashmoqda</span>}
+          {presenter ? <span>{snap.participants} ishtirokchi · kod {snap.code}</span> : self ? null : <span>Ma&apos;ruzachiga ergashmoqda</span>}
           {room.status !== "online" ? <span>· aloqa tiklanmoqda…</span> : null}
           {note ? <span onClick={() => setNote(null)}>· {note}</span> : null}
         </div>

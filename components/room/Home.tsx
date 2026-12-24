@@ -33,7 +33,7 @@ export function Home() {
     };
   }, []);
 
-  if (id) return <Show key={id} id={id} />;
+  if (id) return <Show key={id} id={id} solo />;
   return (
     <div className="rm-show">
       <div className="rm-show-msg">{failed ? "Aloqa yo'q. Sahifani yangilang." : "Yuklanmoqda…"}</div>
