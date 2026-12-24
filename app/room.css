@@ -228,10 +228,10 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 .rp-name .rm-note { margin: 0; font-size: .95em; }
 /* Planshet/telefon (sichqonchasiz): boshqaruv paneli doim ko'rinadi, slayd uning ustida turadi. */
 @media (hover: none), (pointer: coarse) {
-  .rm-show[data-presenter] { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; background: #0b1220; }
-  .rm-show[data-presenter] .rm-show-stage { width: min(100vw, calc((100dvh - 150px) * 16 / 9)); flex: none; }
-  .rm-show[data-presenter] .rm-show-bar { position: static; opacity: 1; flex: 1; align-content: center; width: 100%; padding: 12px; gap: 10px; background: #0b1220; font-size: 16px; }
-  .rm-show[data-presenter] .rm-show-bar .rm-btn { padding: 14px 18px; font-size: 16px; border-radius: 12px; }
+  .rm-show[data-ctl] { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; background: #0b1220; }
+  .rm-show[data-ctl] .rm-show-stage { width: min(100vw, calc((100dvh - 150px) * 16 / 9)); flex: none; }
+  .rm-show[data-ctl] .rm-show-bar { position: static; opacity: 1; flex: 1; align-content: center; width: 100%; padding: 12px; gap: 10px; background: #0b1220; font-size: 16px; }
+  .rm-show[data-ctl] .rm-show-bar .rm-btn { padding: 14px 18px; font-size: 16px; border-radius: 12px; }
 }.rp-split-row { flex-wrap: wrap; }
 .rp-split-note { flex: 0 0 100%; display: block; width: 100%; margin-top: .2em; font: inherit; font-size: 1em; font-weight: 500; line-height: 1.35; padding: .65em .75em; min-height: 4.2em; resize: vertical; box-sizing: border-box; }
 /* Ko'rsatish paneli: chap — ma'lumot, o'rta — strelkalar (qo'zg'almas), o'ng — ikonkali amallar. */
@@ -251,9 +251,9 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
 .rm-ico[data-on] { background: #2d9a4a; color: #fff; }
 .rm-ico-danger { color: #c0392b; }
 @media (hover: none), (pointer: coarse) {
-  .rm-show[data-presenter] .rm-show-bar { display: grid; align-content: center; gap: 14px; }
-  .rm-show[data-presenter] .rm-ico { width: 54px; height: 54px; }
-  .rm-show[data-presenter] .rm-ico-nav { width: 84px; height: 60px; }
+  .rm-show[data-ctl] .rm-show-bar { display: grid; align-content: center; gap: 14px; }
+  .rm-show[data-ctl] .rm-ico { width: 54px; height: 54px; }
+  .rm-show[data-ctl] .rm-ico-nav { width: 84px; height: 60px; }
 }
 @media (max-width: 720px) { .rm-show-bar { grid-template-columns: 1fr; justify-items: center; } .rm-bar-info, .rm-bar-acts { justify-self: center; } }/* «To'q ko'k» dizayn (NavyStage): so'rovnoma, viktorina, taqsimot. O'lchamlar cqw da. */
 .rs.rn { background: #111b42; color: #fff; }
@@ -376,3 +376,25 @@ html:has(.rm-show) { background: #000; overflow: hidden; }
   .rs-anim-base, .rs-anim-part, .rs-text[data-anim] * { animation-name: rsa-fade !important; }
   .rs-anim-fx, .rs-anim-ring, .rs-anim-spark { display: none; }
 }
+
+/* Mustaqil ko'rish: tomoshabin slaydlarni o'zi varaqlaydi. */
+.rm-ico-wide { width: auto; padding: 0 14px; gap: 8px; display: inline-flex; align-items: center; font: 700 14px var(--font-jakarta), system-ui, sans-serif; white-space: nowrap; }
+.rm-ico-go { background: #e28029; color: #fff; }
+.rm-ico-go:hover { background: #cf7220; }
+.rp-self { display: flex; gap: .6em; flex-wrap: wrap; margin-top: 1.4em; padding-top: 1em; border-top: 1px solid #dfe5f0; }
+/* Mustaqil ko'rishda panel sichqonchali ekranda ham doim ko'rinadi (yangi odam strelkalarni qidirmasin). */
+.rm-show[data-self] { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; background: #0b1220; }
+.rm-show[data-self] .rm-show-stage { width: min(100vw, calc((100dvh - 84px) * 16 / 9)); flex: none; }
+.rm-show[data-self] .rm-show-bar { position: static; opacity: 1; flex: 1; align-content: center; width: 100%; padding: 12px 16px; background: #0b1220; }
+@media (hover: none), (pointer: coarse) { .rm-show[data-self] .rm-show-stage { width: min(100vw, calc((100dvh - 150px) * 16 / 9)); } }
+.rm-show-bar { box-sizing: border-box; }
+.rm-ico-end { height: 46px; background: #2d9a4a; color: #fff; padding: 0 20px; font-size: 16px; }
+.rm-ico-end:hover { background: #258540; }
+.rm-end { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(11, 18, 32, .94); padding: 20px; font-family: var(--font-jakarta), system-ui, sans-serif; }
+.rm-end-box { text-align: center; color: #fff; max-width: 560px; }
+.rm-end-box h1 { margin: 18px 0 12px; font-size: clamp(26px, 4vw, 40px); line-height: 1.2; }
+.rm-end-box p { margin: 0 0 26px; font-size: 18px; opacity: .85; }
+.rm-end-mark { width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; background: #2d9a4a; display: grid; place-items: center; }
+.rm-end-mark svg { width: 46px; height: 46px; stroke-width: 2.8; }
+.rm-end-acts { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.rm-end-acts .rm-btn { font-size: 17px; padding: 13px 22px; }

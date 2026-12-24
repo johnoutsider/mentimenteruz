@@ -2,13 +2,16 @@
 
 import "@/app/room.css";
 import { useEffect, useState } from "react";
-import { errorText, otherIndex, plainTitle, useRoom } from "@/lib/room";
+import { errorText, isInteractive, otherIndex, plainTitle, useRoom } from "@/lib/room";
 import type { Room, RoomSlide } from "@/lib/room";
 import { SlideStage } from "./SlideStage";
 
-/** Telefon sahifasi: joriy slayd interaktiv bo'lsa — javob berish, aks holda slaydning o'zi. */
-export function Phone({ code }: { code: string }) {
-  const room = useRoom(code, false);
+/**
+ * Telefon sahifasi: joriy slayd interaktiv bo'lsa — javob berish, aks holda slaydning o'zi.
+ * slideId berilsa (mustaqil ko'rishdagi QR yoki «Javob berish» tugmasi) — boshqaruvchiga ergashmasdan aynan shu savol ochiladi.
+ */
+export function Phone({ code, slideId }: { code: string; slideId?: number }) {
+  const room = useRoom(code, false, false, slideId != null);
   const { snap } = room;
 
   useEffect(() => {
@@ -19,8 +22,10 @@ export function Phone({ code }: { code: string }) {
   const deckId = snap?.deckId;
   const anonymous = !!snap?.anonymous;
   const [step, setStep] = useState(0);
+  const [own, setOwn] = useState<number | null>(slideId ?? null);
+  const [finished, setFinished] = useState(false);
   useEffect(() => {
-    if (!deckId || anonymous) return;
+    if (!deckId || anonymous || own !== null) return;
     const check = async () => {
       try {
         const r = await fetch("/api/current", { cache: "no-store" });
@@ -32,7 +37,7 @@ export function Phone({ code }: { code: string }) {
     void check();
     const t = window.setInterval(() => void check(), 8000);
     return () => window.clearInterval(t);
-  }, [deckId, anonymous]);
+  }, [deckId, anonymous, own]);
 
   if (room.status === "missing") {
     return (
@@ -77,7 +82,8 @@ export function Phone({ code }: { code: string }) {
       </div>
     );
   }
-  if (!snap.presenter && !snap.name) {
+  // Mustaqil ko'rishda (aniq savol ochilganda) F.I.Sh. so'ralmaydi.
+  if (!snap.presenter && !snap.name && own === null) {
     return (
       <div className="rm-page">
         <div className="rp">
@@ -86,6 +92,45 @@ export function Phone({ code }: { code: string }) {
             <span>{room.status !== "online" ? "aloqa tiklanmoqda" : ""}</span>
           </div>
           <NameForm room={room} />
+        </div>
+      </div>
+    );
+  }
+  // Mustaqil ko'rish: tanlangan savol, savollar orasida o'zi o'tadi.
+  const questions = snap.slides.filter((s) => isInteractive(s.kind));
+  const qi = own === null ? -1 : questions.findIndex((s) => s.id === own);
+  if (qi >= 0 && finished) {
+    return (
+      <div className="rm-page">
+        <div className="rp">
+          <div className="rp-head"><b>{snap.title}</b><span /></div>
+          <div className="rp-done">
+            <h1 className="rp-name-title">Rahmat!</h1>
+            <p className="rm-note">Javoblaringiz qabul qilindi.</p>
+          </div>
+          <div className="rp-self">
+            <button className="rm-btn" type="button" onClick={() => setFinished(false)}>← Savollarga qaytish</button>
+            <a className="rm-btn rm-btn-main" href="/">Taqdimotni ko&apos;rish</a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (qi >= 0) {
+    const cur = questions[qi];
+    return (
+      <div className="rm-page">
+        <div className="rp">
+          <div className="rp-head">
+            <b>{snap.title}</b>
+            <span>Savol {qi + 1} / {questions.length}{room.status !== "online" ? " · aloqa tiklanmoqda" : ""}</span>
+          </div>
+          <Answer key={cur.id} room={room} slide={cur} />
+          <div className="rp-self">
+            {qi > 0 ? <button className="rm-btn" type="button" onClick={() => setOwn(questions[qi - 1].id)}>← Oldingi savol</button> : null}
+            {qi + 1 < questions.length ? <button className="rm-btn" type="button" onClick={() => setOwn(questions[qi + 1].id)}>Keyingi savol →</button> : null}
+            <button className="rm-btn rm-btn-main" type="button" onClick={() => setFinished(true)}>Tugatish</button>
+          </div>
         </div>
       </div>
     );

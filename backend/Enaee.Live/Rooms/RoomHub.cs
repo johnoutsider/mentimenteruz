@@ -23,7 +23,8 @@ public sealed record RoomSnapshot(
     string? Name = null,
     bool HideQr = false,
     bool HideResults = false,
-    bool Anonymous = false);
+    bool Anonymous = false,
+    bool Live = false);
 
 /// <summary>
 /// Muharrirda yaratilgan taqdimotlar uchun jonli ulanish. Har taqdimot — alohida xona (SignalR guruhi).
@@ -86,6 +87,13 @@ public sealed class RoomHub(
         return n;
     }
 
+    /// <summary>Mustaqil ko'rish: taqdimotni o'zi ko'rayotgan odam ism kiritmasdan javob bera oladi.</summary>
+    public void Guest()
+    {
+        RawPid();
+        Context.Items[NameKey] = true;
+    }
+
     public async Task<RoomSnapshot> JoinPresenter(string deckId, string key)
     {
         if (!options.IsPresenter(key, LiveOptions.ClientIp(Context.GetHttpContext()))) throw new HubException("Ma'ruzachi kaliti noto'g'ri.");
@@ -93,6 +101,7 @@ public sealed class RoomHub(
         Context.Items[DeckKey] = deck.Id;
         Context.Items[PresenterKey] = true;
         await Groups.AddToGroupAsync(Context.ConnectionId, deck.Id);
+        state.EnterPresenter(Context.ConnectionId, deck.Id);
         return await SnapshotAsync(deck, null, presenter: true);
     }
 
@@ -351,7 +360,7 @@ public sealed class RoomHub(
         var view = state.View(deck.Id);
         var pos = Math.Clamp(state.Pos(deck.Id), 0, Math.Max(0, list.Count - 1));
         return new RoomSnapshot(deck.Id, deck.Title, deck.Code, options.PublicUrl + "/j/" + deck.Code,
-            list.ToArray(), pos, revealed, res, mine, state.Count(deck.Id), presenter, name, view.HideQr, view.HideResults, deck.Anonymous);
+            list.ToArray(), pos, revealed, res, mine, state.Count(deck.Id), presenter, name, view.HideQr, view.HideResults, deck.Anonymous, state.HasPresenter(deck.Id));
     }
 
     private async Task<Deck> FindDeck(string? room)

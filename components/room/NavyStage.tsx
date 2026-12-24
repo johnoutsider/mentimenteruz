@@ -7,7 +7,7 @@ import type { Result, RoomSlide } from "@/lib/room";
 /* «To'q ko'k» dizayn: so'rovnoma, viktorina va taqsimot slaydlarining taqdimot uslubidagi ko'rinishi.
    Mantiq oddiy ko'rinish bilan bir xil; javoblar yopiq paytda sonlar ko'rsatilmaydi. */
 
-type Join = { url: string; code: string; participants: number };
+type Join = { url: string; code: string; participants: number; slide?: number };
 type Props = {
   slide: RoomSlide;
   /** Ko'rsatiladigan natija (javoblar yopiq bo'lsa undefined). */
@@ -90,7 +90,7 @@ export function NavyStage({ slide, result, live, revealed, join, hideQr }: Props
     join && !hideQr ? (
       <aside className="rn-qr" data-plain={plain ? "" : undefined}>
         <div className="rn-qr-box">
-          <img src={`/api/deck-qr/${join.code}.png`} alt="QR kod" />
+          <img src={`/api/deck-qr/${join.code}.png${join.slide ? `?s=${join.slide}` : ""}`} alt="QR kod" />
         </div>
         <b>{caption}</b>
         {note ? <small>{note}</small> : null}

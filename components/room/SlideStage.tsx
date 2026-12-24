@@ -15,7 +15,7 @@ export type StageProps = {
   /** Viktorinada ochilgan to'g'ri javob raqami (ochilmagan bo'lsa undefined). */
   revealed?: number;
   /** Interaktiv slaydda kirish manzili, kod va QR ko'rsatilsinmi. */
-  join?: { url: string; code: string; participants: number } | null;
+  join?: { url: string; code: string; participants: number; slide?: number } | null;
   /** Ma'ruzachi uchun: savol-javobda javobni yashirish tugmasi. */
   onHide?: (questionId: number) => void;
   /** Javoblar (natijalar) ekranda vaqtincha yashirilsinmi. */
@@ -229,7 +229,7 @@ export function SlideStage({ slide, result: live, revealed, join, onHide, hideRe
               {join && !hideQr ? (
                 <aside className="rs-qr">
                   <span className="rs-qr-how">Telefoningizdan skanerlang</span>
-                  <img src={`/api/deck-qr/${join.code}.png`} alt="QR kod" />
+                  <img src={`/api/deck-qr/${join.code}.png${join.slide ? `?s=${join.slide}` : ""}`} alt="QR kod" />
                   <span className="rs-qr-url">{join.url.replace(/^https?:\/\//, "").replace(/\/j\/\d+$/, "/join")}</span>
                   <b className="rs-qr-code">{join.code.replace(/^(\d{3})(\d{3})$/, "$1 $2")}</b>
                 </aside>

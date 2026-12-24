@@ -87,6 +87,10 @@ export type Snapshot = {
   hideResults?: boolean;
   /** Anonim so'rovnoma: ism so'ralmaydi, ishtirokchi savollarni o'zi varaqlaydi. */
   anonymous?: boolean;
+  /** Boshqaruvchi hozir ulangan: tomoshabinlar unga ergashadi; yo'q bo'lsa — o'zlari varaqlaydi. */
+  live?: boolean;
+  /** Boshqaruvchi slaydni oxirgi marta almashtirgan vaqt (mijozda) — mustaqil varaqlashdan ergashishga qaytish uchun. */
+  posAt?: number;
 };
 
 export const KINDS: { kind: Kind; label: string; hint: string }[] = [
@@ -200,7 +204,7 @@ export type Room = {
 };
 
 /** Jonli xonaga ulanadi. wantPresenter: kalit bo'lsa ma'ruzachi sifatida, bo'lmasa tomoshabin sifatida. */
-export function useRoom(room: string, wantPresenter: boolean, announce = false): Room {
+export function useRoom(room: string, wantPresenter: boolean, announce = false, guest = false): Room {
   const [status, setStatus] = useState<RoomStatus>("connecting");
   const [error, setError] = useState<string | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -234,6 +238,8 @@ export function useRoom(room: string, wantPresenter: boolean, announce = false):
       s ??= await conn.invoke<Snapshot>("Join", room, participantId());
       // Anonim so'rovnomada ism bilan bog'lanmagan alohida identifikator ishlatiladi.
       if (s.anonymous && !s.presenter) s = await conn.invoke<Snapshot>("UseAnon", participantId(`${PID_KEY}-anon-${s.deckId}`));
+      // Mustaqil ko'rish: ism so'ralmaydi (har ulanishda qayta bildiriladi).
+      if (guest && !s.presenter && !s.anonymous && !s.name) await conn.invoke("Guest");
       if (stopped) return;
       setSnap(s);
       setStatus("online");
@@ -252,7 +258,7 @@ export function useRoom(room: string, wantPresenter: boolean, announce = false):
       patch((s) => {
         const p = Math.max(0, Math.min(pos, Math.max(0, s.slides.length - 1)));
         // Yangi slaydda javoblar yopiq boshlanadi.
-        return p === s.pos ? s : { ...s, pos: p, hideResults: true };
+        return p === s.pos && s.live ? s : { ...s, pos: p, hideResults: p === s.pos ? s.hideResults : true, live: true, posAt: Date.now() };
       }),
     );
     conn.on("view", (hideQr: boolean, hideResults: boolean) => patch((s) => ({ ...s, hideQr, hideResults })));

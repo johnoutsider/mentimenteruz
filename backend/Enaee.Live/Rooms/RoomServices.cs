@@ -269,7 +269,18 @@ public sealed class RoomState
 
     public void Enter(string connectionId, string deck, Guid pid) => _connections[connectionId] = (deck, pid);
 
-    public string? Leave(string connectionId) => _connections.TryRemove(connectionId, out var v) ? v.Deck : null;
+    public string? Leave(string connectionId)
+    {
+        _presenters.TryRemove(connectionId, out _);
+        return _connections.TryRemove(connectionId, out var v) ? v.Deck : null;
+    }
+
+    private readonly ConcurrentDictionary<string, string> _presenters = new();
+
+    /// <summary>Boshqaruvchi ulanishi: u bor paytda tomoshabinlar unga ergashadi, yo'q paytda o'zlari varaqlaydi.</summary>
+    public void EnterPresenter(string connectionId, string deck) => _presenters[connectionId] = deck;
+
+    public bool HasPresenter(string deck) => _presenters.Values.Contains(deck);
 
     public int Count(string deck) => _connections.Values.Where(v => v.Deck == deck).Select(v => v.Pid).Distinct().Count();
 

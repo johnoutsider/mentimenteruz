@@ -1,31 +1,77 @@
 "use client";
 
 import "@/app/room.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { imageUrl, isInteractive, useRoom } from "@/lib/room";
 import { SlideStage } from "./SlideStage";
 
-/** Katta ekran: kalit bilan ochilsa ma'ruzachi (slaydni boshqaradi), kalitsiz — ma'ruzachiga ergashadi. */
+/**
+ * Katta ekran: kalit bilan ochilsa ma'ruzachi (slaydni boshqaradi). Kalitsiz — tomoshabin:
+ * boshqaruvchi ulangan bo'lsa unga ergashadi, aks holda (yoki o'zi strelkani bossa) slaydlarni mustaqil varaqlaydi.
+ */
 export function Show({ id, announce = false }: { id: string; announce?: boolean }) {
   const room = useRoom(id, true, announce);
   const { snap, presenter } = room;
   const [note, setNote] = useState<string | null>(null);
   // Ko'rinish sozlamalari serverda: planshet va proyektor ekrani bir xil ko'rsatadi.
-  const hideQr = !!snap?.hideQr;
-  const hideResults = !!snap?.hideResults;
   const saveView = (qr: boolean, res: boolean) => room.setView(qr, res);
 
-  const pos = snap?.pos ?? 0;
+  // Mustaqil ko'rish: tomoshabinning o'z joyi (null — boshqaruvchiga ergashadi) va javoblarni o'zi ochishi.
+  const [free, setFree] = useState<number | null>(null);
+  const [ownHide, setOwnHide] = useState(true);
+  // Mustaqil ko'rish yakuni: oxirgi slayddagi «Tugatish» tugmasi yakuniy ekranni ochadi.
+  const [done, setDone] = useState(false);
+  const deckId = snap?.deckId;
+  const live = !!snap?.live;
+  useEffect(() => {
+    // Boshqaruvchi yo'q paytda taqdimot birinchi slayddan, tomoshabinning o'z qo'lida boshlanadi.
+    if (deckId && !presenter && !live) setFree((f) => f ?? 0);
+  }, [deckId, presenter, live]);
+  useEffect(() => {
+    // Boshqaruvchi slaydni almashtirdi — hamma ekranlar yana unga ergashadi.
+    if (snap?.posAt) {
+      setFree(null);
+      setDone(false);
+    }
+  }, [snap?.posAt]);
+  const self = !presenter && free !== null;
+
   const slides = snap?.slides ?? [];
+  const pos = Math.max(0, Math.min(self ? free! : (snap?.pos ?? 0), Math.max(0, slides.length - 1)));
   const slide = slides[pos] ?? null;
+  const hideQr = self ? false : !!snap?.hideQr;
+  const hideResults = self ? ownHide : !!snap?.hideResults;
+  const go = (p: number) => {
+    if (presenter) return room.setPos(p);
+    const n = Math.max(0, Math.min(slides.length - 1, p));
+    setDone(false);
+    if (n === pos && self) return;
+    setFree(n);
+    setOwnHide(true);
+  };
+  const toggleResults = () => (presenter ? room.setView(hideQr, !hideResults) : self ? setOwnHide((v) => !v) : undefined);
+  // Telefon/planshetda surish: chapga — keyingi, o'ngga — oldingi (faqat tomoshabinda; boshqaruvchida tasodifiy o'tish bo'lmasin).
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const a = touch.current;
+    touch.current = null;
+    if (!a || presenter) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - a.x;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(t.clientY - a.y)) go(pos + (dx < 0 ? 1 : -1));
+  };
 
   useEffect(() => {
     if (snap) document.title = snap.title;
   }, [snap?.title]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Ma'ruzachi ulanganda joriy slaydni serverga bildiradi (tomoshabinlar shu slaydga keladi).
+  // Strelkalar: ma'ruzachida hamma ekranlar o'tadi, tomoshabinda — faqat o'zining ekrani.
   useEffect(() => {
-    if (!presenter) return;
+    if (!snap) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
@@ -37,22 +83,22 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       if (e.repeat) return;
       if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown") {
         e.preventDefault();
-        room.setPos(pos + 1);
+        go(pos + 1);
       } else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") {
         e.preventDefault();
-        room.setPos(pos - 1);
-      } else if (k === "Home") room.setPos(0);
-      else if (k === "End") room.setPos(slides.length - 1);
+        go(pos - 1);
+      } else if (k === "Home") go(0);
+      else if (k === "End") go(slides.length - 1);
       else if (k === "f" || k === "F") void toggleFull();
       // Klikerdagi «qora ekran» tugmasi (B yoki nuqta): javoblarni ochadi/yopadi.
       else if ((k === "b" || k === "B" || k === ".") && slide && isInteractive(slide.kind)) {
         e.preventDefault();
-        room.setView(hideQr, !hideResults);
+        toggleResults();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [presenter, pos, slides.length, room, slide, hideQr, hideResults]);
+  }, [presenter, pos, slides.length, room, slide, hideQr, hideResults, self, !!snap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = (p: Promise<void>) => p.catch(() => setNote("Amal bajarilmadi. Aloqani tekshiring."));
 
@@ -72,6 +118,7 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
   }
 
   const next = slides[pos + 1];
+  const surveyCode = slides.find((s) => s.data.join)?.data.join ?? null;
   const revealed = slide ? snap.revealed[slide.id] : undefined;
   // Butun taqdimotdagi javoblar soni — «yangidan boshlash» tugmasining tasdig'ida ko'rsatiladi.
   const hasQuestions = slides.some((s) => isInteractive(s.kind));
@@ -89,14 +136,31 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
     <div
       className="rm-show"
       data-presenter={presenter ? "" : undefined}
+      data-ctl=""
+      data-self={self ? "" : undefined}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
     >
       {/* Slayd faqat strelkalar bilan almashadi (paneldagi tugmalar, klaviatura/kliker): ekranga bosish yoki tegish o'tkazmaydi. */}
+      {self && done ? (
+        <div className="rm-end">
+          <div className="rm-end-box">
+            <div className="rm-end-mark"><Ico d="M5 12.5l4.5 4.5L19 7.5" /></div>
+            <h1>Taqdimot tugadi</h1>
+            <p>E&apos;tiboringiz uchun rahmat!</p>
+            <div className="rm-end-acts">
+              {surveyCode ? <a className="rm-btn rm-btn-main" href={`/j/${surveyCode}`} target="_blank" rel="noreferrer">So&apos;rovnomani to&apos;ldirish</a> : null}
+              <button className="rm-btn" type="button" onClick={() => go(0)}>Boshidan ko&apos;rish</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="rm-show-stage">
         <SlideStage
           slide={slide}
           result={slide ? snap.results[slide.id] : undefined}
           revealed={revealed}
-          join={slide && isInteractive(slide.kind) ? { url: snap.joinUrl, code: snap.code, participants: snap.participants } : null}
+          join={slide && isInteractive(slide.kind) ? { url: snap.joinUrl, code: snap.code, participants: snap.participants, slide: self ? slide.id : undefined } : null}
           onHide={presenter ? (qid) => void act(room.hide(qid)) : undefined}
           hideQr={hideQr}
           hideResults={hideResults}
@@ -108,24 +172,48 @@ export function Show({ id, announce = false }: { id: string; announce?: boolean 
       <div className="rm-show-bar">
         {/* Chap: ma'lumot. O'rta: strelkalar (joyi hech qachon o'zgarmaydi). O'ng: amallar (ikonkalar). */}
         <div className="rm-bar-info">
-          {presenter ? <span>{snap.participants} ishtirokchi · kod {snap.code}</span> : <span>Ma&apos;ruzachiga ergashmoqda</span>}
+          {presenter ? <span>{snap.participants} ishtirokchi · kod {snap.code}</span> : self ? <span>Slaydlarni o&apos;zingiz varaqlaysiz</span> : <span>Ma&apos;ruzachiga ergashmoqda</span>}
           {room.status !== "online" ? <span>· aloqa tiklanmoqda…</span> : null}
           {note ? <span onClick={() => setNote(null)}>· {note}</span> : null}
         </div>
         <div className="rm-bar-nav">
-          {presenter ? (
-            <button className="rm-ico rm-ico-nav" type="button" title="Oldingi slayd" aria-label="Oldingi slayd" onClick={() => room.setPos(pos - 1)} disabled={pos === 0}>
-              <Ico d="M15 5l-7 7 7 7" />
-            </button>
-          ) : null}
+          <button className="rm-ico rm-ico-nav" type="button" title="Oldingi slayd" aria-label="Oldingi slayd" onClick={() => go(pos - 1)} disabled={pos === 0}>
+            <Ico d="M15 5l-7 7 7 7" />
+          </button>
           <span className="rm-bar-count">{slides.length ? pos + 1 : 0} / {slides.length}</span>
-          {presenter ? (
-            <button className="rm-ico rm-ico-nav" type="button" title="Keyingi slayd" aria-label="Keyingi slayd" onClick={() => room.setPos(pos + 1)} disabled={pos >= slides.length - 1}>
+          {self && pos >= slides.length - 1 && slides.length > 0 ? (
+            <button className="rm-ico rm-ico-wide rm-ico-end" type="button" title="Ko'rishni tugatish" onClick={() => setDone(true)} disabled={done}>
+              <Ico d="M5 12.5l4.5 4.5L19 7.5" /> Tugatish
+            </button>
+          ) : (
+            <button className="rm-ico rm-ico-nav" type="button" title="Keyingi slayd" aria-label="Keyingi slayd" onClick={() => go(pos + 1)} disabled={pos >= slides.length - 1}>
               <Ico d="M9 5l7 7-7 7" />
             </button>
-          ) : null}
+          )}
         </div>
         <div className="rm-bar-acts">
+          {/* Mustaqil ko'rish: javob berish (telefonda shu qurilmaning o'zida ochiladi) va natijani ko'rish. */}
+          {self && slide && isInteractive(slide.kind) ? (
+            <>
+              <a className="rm-ico rm-ico-wide rm-ico-go" href={`/j/${snap.code}?s=${slide.id}`} target="_blank" rel="noreferrer" title="Shu savolga javob berish">
+                <Ico d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" /> Javob berish
+              </a>
+              <button className="rm-ico" type="button" data-off={hideResults ? "" : undefined}
+                title={hideResults ? "Natijalarni ko'rsatish" : "Natijalarni yashirish"} aria-label={hideResults ? "Natijalarni ko'rsatish" : "Natijalarni yashirish"}
+                onClick={toggleResults}>
+                <Ico d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 100 6 3 3 0 000-6z" off={hideResults} />
+              </button>
+              <i className="rm-bar-sep" />
+            </>
+          ) : null}
+          {self && slide?.data.join ? (
+            <>
+              <a className="rm-ico rm-ico-wide rm-ico-go" href={`/j/${slide.data.join}`} target="_blank" rel="noreferrer" title="Anonim so'rovnomani ochish">
+                <Ico d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" /> So&apos;rovnomani ochish
+              </a>
+              <i className="rm-bar-sep" />
+            </>
+          ) : null}
           {presenter && slide && isInteractive(slide.kind) ? (
             <>
               <button className="rm-ico" type="button" data-off={hideResults ? "" : undefined}

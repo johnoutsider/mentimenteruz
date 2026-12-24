@@ -365,11 +365,12 @@ public static class DeckApi
             return Results.File(img.Data, img.ContentType);
         });
 
-        app.MapGet("/api/deck-qr/{code}.png", async (string code, LiveDb db, LiveOptions o) =>
+        app.MapGet("/api/deck-qr/{code}.png", async (string code, long? s, LiveDb db, LiveOptions o) =>
         {
             if (!await db.Decks.AnyAsync(d => d.Code == code)) return Results.NotFound();
             using var gen = new QRCodeGenerator();
-            using var data = gen.CreateQrCode(o.PublicUrl + "/j/" + code, QRCodeGenerator.ECCLevel.M);
+            // s — mustaqil ko'rishda: telefon aynan shu savolni ochadi.
+            using var data = gen.CreateQrCode(o.PublicUrl + "/j/" + code + (s is > 0 ? "?s=" + s : ""), QRCodeGenerator.ECCLevel.M);
             return Results.File(new PngByteQRCode(data).GetGraphic(20), "image/png");
         });
     }
